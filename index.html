@@ -400,7 +400,7 @@ tbody tr:hover{background:var(--accent-soft)}
     <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px;width:100%" onclick="state.dark=!state.dark;document.body.classList.toggle('dark');localStorage.setItem('at-dark',state.dark);applyTheme()">&#9681; Dark mode</button>
   </div>
   <div class="sync-bar">
-    <div id="sync-indicator" class="sync-status"><div class="dot local" id="sync-dot"></div><span id="sync-label">Local</span></div>
+    <div id="sync-indicator" class="sync-status" style="cursor:pointer" title="Click to sync now, or to reconnect Google when the sign-in has expired" onclick="syncIndicatorClick()"><div class="dot local" id="sync-dot"></div><span id="sync-label">Local</span></div>
     <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="forceSyncFromDrive()">Pull</button>
     <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="forceSyncToDrive()">Push</button>
   </div>
@@ -498,13 +498,15 @@ async function handleGoogleSignIn() {
         if (response.error) { console.error('Auth error:', response); alert('Sign-in error: ' + response.error); return; }
         gdriveToken = response.access_token;
         gdriveEnabled = true;
+        gdriveWanted = true;
         document.getElementById('auth-overlay').style.display = 'none';
         updateSyncStatus('cloud', 'Google Drive');
         state.dark = localStorage.getItem('at-dark')==='true';
         if(state.dark) document.body.classList.add('dark');
         loadState();            // local data + UI prefs (collapse states, view, columns)
         await findOrCreateDriveFile();
-        await loadFromDrive();  // drive data overwrites content, prefs stay local
+        await loadFromDrive();  // merges the Drive copy with this browser's copy, action by action
+        debouncedDriveSync();   // push anything only this browser had
         loadPrefs();            // re-assert prefs after drive merge
         applyTheme(); render();
         setTimeout(showLaunch, 500);
@@ -543,7 +545,7 @@ async function gdriveRequest(url, options = {}) {
     ...options,
     headers: { 'Authorization': 'Bearer ' + gdriveToken, ...(options.headers || {}) }
   });
-  if (resp.status === 401) { gdriveToken = null; gdriveEnabled = false; updateSyncStatus('offline', 'Token expired'); return null; }
+  if (resp.status === 401) { gdriveToken = null; markUnsynced('Google sign-in expired \u2014 click to reconnect'); return null; }
   return resp;
 }
 
@@ -582,15 +584,9 @@ async function loadFromDrive() {
     const text = await resp.text();
     if (!text || text.length < 10) return false;
     const d = JSON.parse(text);
-    if (d.actions && d.actions.length) {
-      state.actions = d.actions.map(a => ({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a}));
-      state.meetings = d.meetings || [];
-      state.archived = d.archived || [];
-      state.subProjects = d.subProjects || {};
-      state.milestones = d.milestones || [];
-      state.diary = d.diary || {areas:[],entries:{},habits:{}};
-      // Also save to localStorage as backup
-      localStorage.setItem(STORE_KEY, JSON.stringify(d));
+    if (d.actions) {
+      const changed = applyMerged(mergeSnapshots(snapshot(), d));
+      if (changed) toast('Merged with your Google Drive copy');
       updateSyncStatus('cloud', 'Synced');
       return true;
     }
@@ -599,25 +595,37 @@ async function loadFromDrive() {
 }
 
 async function saveToDrive() {
-  if (!gdriveFileId || !gdriveToken) return;
-  const d = { actions: state.actions, meetings: state.meetings, archived: state.archived, subProjects: state.subProjects, milestones: state.milestones, diary: state.diary };
+  if (!gdriveFileId || !gdriveToken) { if (gdriveWanted) markUnsynced(); return; }
   try {
-    await gdriveRequest(`https://www.googleapis.com/upload/drive/v3/files/${gdriveFileId}?uploadType=media`, {
+    // Merge with what is on Drive first, so edits from another device are kept
+    const cur = await gdriveRequest(`https://www.googleapis.com/drive/v3/files/${gdriveFileId}?alt=media`);
+    if (!cur) return;   // 401 already handled (marked as not synced)
+    if (cur.ok) {
+      const text = await cur.text();
+      if (text && text.length > 10) {
+        const changed = applyMerged(mergeSnapshots(snapshot(), JSON.parse(text)));
+        if (changed) renderDebounced();
+      }
+    }
+    const resp = await gdriveRequest(`https://www.googleapis.com/upload/drive/v3/files/${gdriveFileId}?uploadType=media`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(d)
+      body: JSON.stringify(snapshot())
     });
+    if (!resp) return;
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    localStorage.removeItem('at-unsynced');
     updateSyncStatus('cloud', 'Synced');
   } catch(e) {
     console.error('Save to Drive failed:', e);
-    updateSyncStatus('offline', 'Sync failed');
+    markUnsynced('Sync failed \u2014 click to retry');
   }
 }
 
 let _renderDebTimer=null;
 function renderDebounced(){clearTimeout(_renderDebTimer);_renderDebTimer=setTimeout(()=>render(),120);}
 function debouncedDriveSync() {
-  if (!gdriveEnabled) return;
+  if (!gdriveEnabled) { if (gdriveWanted) markUnsynced(); return; }
   clearTimeout(syncDebounceTimer);
   updateSyncStatus('local', 'Saving...');
   syncDebounceTimer = setTimeout(() => saveToDrive(), 800);
@@ -642,8 +650,8 @@ async function forceSyncFromDrive() {
 // ═══════════════════════════════════════
 // DATA & STATE
 // ═══════════════════════════════════════
-const STATUSES = ["Open","In progress","Done","Blocked","Cancelled","Carry-over"];
-function stColors(){const d=document.body.classList.contains('dark');return{Open:{bg:d?'rgba(212,160,74,.16)':'rgba(212,160,74,.13)',fg:d?'#DCAF62':'#8A6420'},"In progress":{bg:d?'rgba(91,141,239,.16)':'rgba(91,141,239,.11)',fg:d?'#7BA2F0':'#3D62B8'},Done:{bg:d?'rgba(90,158,126,.16)':'rgba(90,158,126,.12)',fg:d?'#6BAF8E':'#3E7A5E'},Blocked:{bg:d?'rgba(217,107,107,.15)':'rgba(217,107,107,.1)',fg:d?'#DE8080':'#A84848'},Cancelled:{bg:d?'rgba(255,255,255,.05)':'rgba(38,35,62,.05)',fg:d?'#6A6580':'#8B8798'},"Carry-over":{bg:d?'rgba(138,130,220,.16)':'rgba(110,102,200,.11)',fg:d?'#A29AE0':'#5B53B8'}};}
+const STATUSES = ["Open","In progress","Waiting","Done","Blocked","Cancelled","Carry-over"];
+function stColors(){const d=document.body.classList.contains('dark');return{Open:{bg:d?'rgba(212,160,74,.16)':'rgba(212,160,74,.13)',fg:d?'#DCAF62':'#8A6420'},"In progress":{bg:d?'rgba(91,141,239,.16)':'rgba(91,141,239,.11)',fg:d?'#7BA2F0':'#3D62B8'},Waiting:{bg:d?'rgba(91,168,160,.17)':'rgba(91,168,160,.14)',fg:d?'#7CC4BD':'#2F7A74'},Done:{bg:d?'rgba(90,158,126,.16)':'rgba(90,158,126,.12)',fg:d?'#6BAF8E':'#3E7A5E'},Blocked:{bg:d?'rgba(217,107,107,.15)':'rgba(217,107,107,.1)',fg:d?'#DE8080':'#A84848'},Cancelled:{bg:d?'rgba(255,255,255,.05)':'rgba(38,35,62,.05)',fg:d?'#6A6580':'#8B8798'},"Carry-over":{bg:d?'rgba(138,130,220,.16)':'rgba(110,102,200,.11)',fg:d?'#A29AE0':'#5B53B8'}};}
 const ST = stColors();
 const WS_COLORS = new Proxy({}, {get:(t,p)=>{
   if(p in t) return t[p];
@@ -663,7 +671,7 @@ const fmtDate = (d) => { if (!d) return "\u2014"; return new Date(d+"T12:00:00")
 const isOverdue = (due, st) => { if (!due||st==="Done"||st==="Cancelled") return false; return new Date(due+"T23:59:59")<new Date(); };
 
 let state = {
-  actions: [], meetings: [], archived: [], subProjects: {}, milestones: [],
+  actions: [], meetings: [], archived: [], subProjects: {}, milestones: [], qe: {benchmarks:{},events:{}}, deleted: {},
   tab: "today", editId: null, dark: false, search: "", fStatus: "Active", fProj: "All", fOwner: "All", fPrio: false, fDate: "",
   projCollapsed: {}, subCollapsed: {}, diary: {areas:[],entries:{},habits:{}}, toast: null, selected: new Set(), dragId: null, projOrder: [], dragProj: null, kanbanProj: 'All', projSideOpen: true, projView: 'list', upGroup: 'due', fSort: 'added', kbLanes: 'none', kbWip: 4, kbDoneCol: false, uiPrefs: {salah:true, quote:true, commit:false}, colVis: {action:true,owner:true,added:true,due:true,status:true,project:true}
 };
@@ -674,7 +682,7 @@ let state = {
 const STORE_KEY = "at-standalone-v1";
 function savePrefs(){localStorage.setItem('at-prefs', JSON.stringify({projCollapsed:state.projCollapsed, subCollapsed:state.subCollapsed, projOrder:state.projOrder, projSideOpen:state.projSideOpen, projView:state.projView, colVis:state.colVis, uiPrefs:state.uiPrefs, upGroup:state.upGroup, kbLanes:state.kbLanes, kbWip:state.kbWip, kbDoneCol:state.kbDoneCol}));}
 function saveState() {
-  const d = { actions: state.actions, meetings: state.meetings, archived: state.archived, subProjects: state.subProjects, milestones: state.milestones, diary: state.diary };
+  const d = snapshot();   // also stamps changed actions and records deletions
   localStorage.setItem(STORE_KEY, JSON.stringify(d));
   // Save UI prefs separately (not synced to Drive — device-local)
   localStorage.setItem('at-prefs', JSON.stringify({projCollapsed:state.projCollapsed, subCollapsed:state.subCollapsed, projOrder:state.projOrder, projSideOpen:state.projSideOpen, projView:state.projView, colVis:state.colVis, uiPrefs:state.uiPrefs, upGroup:state.upGroup, kbLanes:state.kbLanes, kbWip:state.kbWip, kbDoneCol:state.kbDoneCol}));
@@ -695,6 +703,9 @@ function loadState() {
       state.subProjects = d.subProjects || {};
       state.milestones = d.milestones || [];
       state.diary = d.diary || {areas:[],entries:{},habits:{}};
+      state.qe = d.qe || {benchmarks:{},events:{}};
+      state.deleted = d.deleted || {};
+      initStamps();
       return;
     }
   } catch(e) {}
@@ -711,7 +722,7 @@ function loadState() {
 // EXPORT / IMPORT
 // ═══════════════════════════════════════
 function exportJSON() {
-  const d = JSON.stringify({actions:state.actions,meetings:state.meetings,archived:state.archived,subProjects:state.subProjects,milestones:state.milestones,diary:state.diary}, null, 2);
+  const d = JSON.stringify(snapshot(), null, 2);
   const blob = new Blob([d], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -720,7 +731,7 @@ function exportJSON() {
   toast("JSON exported");
 }
 // Merge import: adds new actions, never removes or overwrites what is already there.
-// Actions are matched on extId (stable key from the source, e.g. "sl:CR-2405:due"), else on id.
+// Actions are matched on extId (stable key from the source, e.g. "sl:CR-1234:due"), else on id.
 // For a match, only empty fields are filled in and ref/link/source are refreshed, so your edits survive.
 function mergeData(d) {
   const key = a => a.extId || a.id;
@@ -748,6 +759,19 @@ function mergeData(d) {
   Object.entries(d.subProjects || {}).forEach(([p, subs]) => {
     state.subProjects[p] = [...new Set([...(state.subProjects[p] || []), ...subs])];
   });
+  if (d.qe) {
+    if (!state.qe) state.qe = {benchmarks:{}, events:{}};
+    const nb = d.qe.benchmarks || {};
+    if ((nb.asOf||'') >= ((state.qe.benchmarks||{}).asOf||'')) state.qe.benchmarks = nb;
+    const prev = state.qe.events || {};
+    const next = d.qe.replaceEvents ? {} : {...prev};
+    Object.entries(d.qe.events || {}).forEach(([k, e]) => {
+      const cur = prev[k];
+      const keepProj = cur && cur.project && state.actions.some(a => a.project === cur.project);
+      next[k] = {...e, project: keepProj ? cur.project : e.project};
+    });
+    state.qe.events = next;
+  }
   if (added) state.meetings.push({name: "Merge import" + (d.generatedAt ? " " + d.generatedAt : ""), date: todayISO(), count: added});
   saveState(); render();
   toast(`Merged: ${added} added, ${updated} updated, ${skipped} unchanged`);
@@ -775,7 +799,8 @@ function importJSON(e) {
       if (d.subProjects) state.subProjects = d.subProjects;
       if (d.milestones) state.milestones = d.milestones;
       if (d.diary) state.diary = d.diary;
-      saveState(); render(); toast("Imported " + state.actions.length + " actions");
+      if (d.qe) state.qe = d.qe;
+      saveState();   // actions that are no longer present are recorded as deleted, so sync won't bring them back render(); toast("Imported " + state.actions.length + " actions");
     } catch(err) { toast("Import failed"); }
   };
   r.readAsText(f);
@@ -911,7 +936,7 @@ function dueColor(d,st) {
   return "var(--text-mid)";
 }
 function esc(s) { return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-// Reference chip (e.g. CR-2405, BC-026941) + source link, shown next to an action's title
+// Reference chip (e.g. CR-1234, BC-000123) + source link, shown next to an action's title
 function safeUrl(u){ return /^https?:\/\//i.test(u||'') ? u : ''; }
 function refChip(a){
   if(!a||(!a.ref&&!a.link)) return '';
@@ -920,6 +945,218 @@ function refChip(a){
   const lnk=url?`<a class="ref-link" href="${esc(url)}" target="_blank" rel="noopener" title="Open source${a.source?' ('+esc(a.source)+')':''}" onclick="event.stopPropagation()">\u2197</a>`:'';
   return chip+lnk;
 }
+
+// ═══════════════════════════════════════
+// OWNERSHIP: "mine" vs waiting on someone else
+// ═══════════════════════════════════════
+function isMine(a){
+  const o=(a&&a.owner||'').trim().toLowerCase();
+  const me=((state.uiPrefs&&state.uiPrefs.myName)||'').trim().toLowerCase();
+  return !o||o==='me'||(!!me&&o===me);
+}
+function isActive(a){return a.status!=='Done'&&a.status!=='Cancelled';}
+function isWaiting(a){return isActive(a)&&(a.status==='Waiting'||(!isMine(a)&&a.status!=='Blocked'));}
+// One rule for the Inbox badge and the Inbox page: only your own actions need a date and an outcome.
+function inboxRule(a){
+  if(!isActive(a)||a.ongoing||a.recur) return false;
+  if(a.project==='Imported'||a.project==='Untagged') return true;
+  if(!isMine(a)||a.status==='Waiting') return false;
+  return !a.due||!a.measurable;
+}
+function daysSince(iso){if(!iso)return null;return Math.round((new Date(todayISO()+'T12:00:00')-new Date(String(iso).slice(0,10)+'T12:00:00'))/864e5);}
+function addDaysISO(iso,n){const d=new Date(String(iso).slice(0,10)+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+
+// ═══════════════════════════════════════
+// SYNC: change stamps, deletion markers, merge of two copies
+// ═══════════════════════════════════════
+// Every save stamps the actions that changed (updatedAt) and records deletions (state.deleted),
+// so two copies (this browser and Google Drive) can be merged action by action instead of
+// the newest file overwriting the other.
+let _stampMap=null;
+function _recKey(a){const {updatedAt,...r}=a;return JSON.stringify(r);}
+function initStamps(){_stampMap=new Map();[...state.actions,...state.archived].forEach(a=>_stampMap.set(a.id,_recKey(a)));}
+function stampChanges(){
+  if(!_stampMap){initStamps();return;}
+  const now=new Date().toISOString();const seen=new Set();
+  if(!state.deleted)state.deleted={};
+  [...state.actions,...state.archived].forEach(a=>{
+    seen.add(a.id);const k=_recKey(a);
+    if(_stampMap.get(a.id)!==k){a.updatedAt=now;_stampMap.set(a.id,_recKey(a));delete state.deleted[a.id];}
+  });
+  for(const id of [..._stampMap.keys()]) if(!seen.has(id)){state.deleted[id]=now;_stampMap.delete(id);}
+}
+function snapshot(){
+  stampChanges();
+  return {actions:state.actions,archived:state.archived,meetings:state.meetings,subProjects:state.subProjects,milestones:state.milestones,diary:state.diary,qe:state.qe,deleted:state.deleted,savedAt:new Date().toISOString()};
+}
+function mergeSnapshots(L,R){
+  const tomb={...(R.deleted||{})};
+  Object.entries(L.deleted||{}).forEach(([id,t])=>{if(!tomb[id]||t>tomb[id])tomb[id]=t;});
+  const pick=new Map();const order=[];
+  // Remote first; local replaces it only when its stamp is newer (on a tie, Drive wins, as before)
+  const take=(a,arch)=>{if(!a||!a.id)return;const cur=pick.get(a.id);if(!cur){pick.set(a.id,{a,arch});order.push(a.id);return;}if((a.updatedAt||'')>(cur.a.updatedAt||''))pick.set(a.id,{a,arch});};
+  (R.actions||[]).forEach(a=>take(a,false));(R.archived||[]).forEach(a=>take(a,true));
+  (L.actions||[]).forEach(a=>take(a,false));(L.archived||[]).forEach(a=>take(a,true));
+  const actions=[],archived=[];
+  order.forEach(id=>{const {a,arch}=pick.get(id);if(tomb[id]&&tomb[id]>=(a.updatedAt||''))return;(arch?archived:actions).push(a);});
+  const uniq=(arr,key)=>{const m=new Map();arr.forEach(x=>m.set(key(x),x));return [...m.values()];};
+  const subProjects={...(R.subProjects||{})};
+  Object.entries(L.subProjects||{}).forEach(([p,s])=>{subProjects[p]=[...new Set([...(subProjects[p]||[]),...s])];});
+  const rd=R.diary||{},ld=L.diary||{};
+  const diary={...rd,...ld,entries:{...(rd.entries||{}),...(ld.entries||{})},habits:{...(rd.habits||{}),...(ld.habits||{})}};
+  const rq=R.qe||{},lq=L.qe||{};
+  const newer=(x,y)=>((x&&x.asOf)||'')>=((y&&y.asOf)||'')?x:y;
+  const qeEvents={...(rq.events||{})};
+  Object.entries(lq.events||{}).forEach(([k,e])=>{qeEvents[k]=newer(e,qeEvents[k]);});
+  return {actions,archived,
+    meetings:uniq([...(R.meetings||[]),...(L.meetings||[])],m=>JSON.stringify(m)),
+    subProjects,milestones:uniq([...(R.milestones||[]),...(L.milestones||[])],m=>m.id||JSON.stringify(m)),
+    diary,qe:{benchmarks:newer(lq.benchmarks||{},rq.benchmarks||{}),events:qeEvents},deleted:tomb};
+}
+function applyMerged(m){
+  const before=JSON.stringify([state.actions,state.archived]);
+  state.actions=m.actions.map(a=>({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a}));
+  state.archived=m.archived;state.meetings=m.meetings;state.subProjects=m.subProjects;state.milestones=m.milestones;
+  state.diary=m.diary;state.qe=m.qe;state.deleted=m.deleted;
+  initStamps();
+  localStorage.setItem(STORE_KEY,JSON.stringify(snapshot()));
+  return before!==JSON.stringify([state.actions,state.archived]);
+}
+let gdriveWanted=false;   // the user signed in to Google this session
+function markUnsynced(label){
+  localStorage.setItem('at-unsynced','1');
+  updateSyncStatus('offline',label||'Not synced \u2014 click to reconnect');
+}
+function syncIndicatorClick(){
+  if(gdriveWanted&&!gdriveToken){handleReconnect();return;}
+  if(gdriveEnabled){forceSyncToDrive();return;}
+}
+function handleReconnect(){
+  if(typeof google==='undefined'||!google.accounts||!google.accounts.oauth2){toast('Google sign-in is not loaded yet');return;}
+  const c=google.accounts.oauth2.initTokenClient({client_id:GDRIVE_CLIENT_ID,scope:GDRIVE_SCOPES,callback:async r=>{
+    if(r.error){toast('Reconnect failed: '+r.error);return;}
+    gdriveToken=r.access_token;gdriveEnabled=true;gdriveWanted=true;
+    if(!gdriveFileId) await findOrCreateDriveFile();
+    await saveToDrive();render();toast('Reconnected \u2014 changes merged and synced');
+  }});
+  c.requestAccessToken({prompt:''});
+}
+
+// ═══════════════════════════════════════
+// QUALITY EVENTS (CR / CAPA phases and deadlines)
+// ═══════════════════════════════════════
+// state.qe = { benchmarks: {asOf, source, workflows:{'CHANGE REQUEST':[{name,median,p75,p90,n}],CAPA:[...]}},
+//              events: {'CR-1234': {ref, workflow, title, project, owner, myRole, phase, phaseSince, created, closureDue, history:[{name,from,to}], asOf, source}} }
+// SciLife has no due date per phase, only the closure due date. "Leave this phase by" is worked out
+// backwards from the closure due date, using how long the remaining phases took on closed events.
+function qeEvents(){return Object.values((state.qe&&state.qe.events)||{});}
+function qeCalc(ev){
+  const wf=((state.qe&&state.qe.benchmarks&&state.qe.benchmarks.workflows)||{})[ev.workflow]||[];
+  const idx=wf.findIndex(p=>p.name===ev.phase);
+  const rest=idx>=0?wf.slice(idx+1):[];
+  const cur=idx>=0?wf[idx]:null;
+  const needTypical=rest.reduce((s,p)=>s+(p.median||0),0);
+  const needSafe=rest.reduce((s,p)=>s+(p.p75||0),0);
+  const daysLeft=ev.closureDue?-daysSince(ev.closureDue):null;
+  const exitTypical=ev.closureDue&&idx>=0?addDaysISO(ev.closureDue,-needTypical):'';
+  const exitSafe=ev.closureDue&&idx>=0?addDaysISO(ev.closureDue,-needSafe):'';
+  const td=todayISO();
+  const inPhase=ev.phaseSince?daysSince(ev.phaseSince):null;
+  let level='ok',why='On track';
+  if(daysLeft!==null&&daysLeft<0){level='overdue';why=`Closure date passed ${-daysLeft} days ago`;}
+  else if(exitTypical&&td>exitTypical){level='late';why=`Even at typical pace the remaining phases need ${needTypical} days, and ${daysLeft} are left`;}
+  else if(exitSafe&&td>exitSafe){level='risk';why=`Little margin: at a slower-than-typical pace the remaining phases need ${needSafe} days`;}
+  else if(daysLeft!==null&&daysLeft<=30){level='risk';why=`Closure due in ${daysLeft} days`;}
+  else if(cur&&inPhase!==null&&cur.p90&&inPhase>cur.p90){level='risk';why=`${inPhase} days in ${ev.phase}: longer than 9 out of 10 past events`;}
+  return {wf,idx,cur,rest,needTypical,needSafe,daysLeft,exitTypical,exitSafe,inPhase,level,why};
+}
+const QE_LEVEL={overdue:{l:'Overdue',c:'var(--red)',bg:'rgba(217,107,107,.12)'},late:{l:'Behind',c:'var(--red)',bg:'rgba(217,107,107,.12)'},risk:{l:'At risk',c:'#A8741A',bg:'rgba(212,160,74,.16)'},ok:{l:'On track',c:'#3E7A5E',bg:'rgba(90,158,126,.13)'}};
+function qePill(level){const L=QE_LEVEL[level]||QE_LEVEL.ok;return `<span style="display:inline-block;padding:1px 8px;border-radius:20px;font-size:10px;font-weight:700;background:${L.bg};color:${L.c};white-space:nowrap">${L.l}</span>`;}
+function qePhaseStepper(ev,c){
+  const hist={};(ev.history||[]).forEach(h=>hist[h.name]=h);
+  return `<div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center">${c.wf.map((p,i)=>{
+    const state_=i<c.idx?'done':i===c.idx?'cur':'next';
+    const h=hist[p.name];
+    const tip=`${p.name}: typically ${p.median} days (3 in 4 within ${p.p75}, ${p.n} closed events)`+(h&&h.from?` \u2014 entered ${fmtDate(h.from.slice(0,10))}`:'')+(h&&h.to?`, left ${fmtDate(h.to.slice(0,10))}`:'');
+    const st=state_==='cur'?'background:var(--accent);color:#fff;font-weight:700':state_==='done'?'background:rgba(90,158,126,.14);color:#3E7A5E':'background:rgba(38,35,62,.05);color:var(--text-light)';
+    return `<span title="${esc(tip)}" style="padding:2px 8px;border-radius:20px;font-size:10px;${st};white-space:nowrap">${state_==='done'?'\u2713 ':''}${esc(p.name)}</span>${i<c.wf.length-1?'<span style="color:var(--text-light);font-size:9px">\u203A</span>':''}`;
+  }).join('')}</div>`;
+}
+function qeFacts(ev,c){
+  const bits=[];
+  if(c.cur) bits.push(`<b>${esc(ev.phase)}</b> ${c.inPhase!==null?`for <b>${c.inPhase}</b> days`:'(entry date not recorded)'} <span style="color:var(--text-light)">\u00b7 typically ${c.cur.median} days, 3 in 4 within ${c.cur.p75}</span>`);
+  else bits.push(`<b>${esc(ev.phase||'Unknown phase')}</b>`);
+  if(c.exitTypical) bits.push(`Leave ${esc(ev.phase)} by <b style="color:${todayISO()>c.exitTypical?'var(--red)':'inherit'}">${fmtDate(c.exitTypical)}</b> <span style="color:var(--text-light)">(typical pace) \u00b7 ${fmtDate(c.exitSafe)} with margin</span>`);
+  if(ev.closureDue) bits.push(`Closure due <b>${fmtDate(ev.closureDue)}</b> <span style="color:${c.daysLeft<0?'var(--red)':'var(--text-light)'}">(${c.daysLeft<0?(-c.daysLeft)+' days overdue':c.daysLeft+' days left'})</span>`);
+  return bits.join('<span style="color:var(--text-light);margin:0 7px">|</span>');
+}
+function qeStrip(proj){
+  const evs=qeEvents().filter(e=>e.project===proj);
+  if(!evs.length) return '';
+  return evs.map(ev=>{const c=qeCalc(ev);return `<div style="padding:8px 18px 10px;border:1px solid var(--border);border-top:none;background:var(--card);font-size:11px;line-height:1.7;color:var(--text-mid)">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">${qePill(c.level)}<span class="ref-chip" style="margin-left:0">${esc(ev.ref)}</span><span>${esc(ev.workflow==='CAPA'?'CAPA':'Change request')} \u00b7 owner ${esc(ev.owner||'\u2014')}${ev.myRole?` \u00b7 your role: ${esc(ev.myRole)}`:''}</span><span style="color:var(--text-light);font-size:10px;margin-left:auto">${esc(c.why)}</span></div>
+    ${c.wf.length?qePhaseStepper(ev,c):''}
+    <div style="margin-top:5px">${qeFacts(ev,c)}</div></div>`;}).join('');
+}
+function renderQE(){
+  const evs=qeEvents().map(ev=>({ev,c:qeCalc(ev)}));
+  const rank={overdue:0,late:1,risk:2,ok:3};
+  evs.sort((x,y)=>(rank[x.c.level]-rank[y.c.level])||((x.ev.closureDue||'9')).localeCompare(y.ev.closureDue||'9'));
+  const b=(state.qe&&state.qe.benchmarks)||{};
+  let h=`<div class="fade-in"><div class="page-header"><div><h1>Quality events</h1><div class="subtitle">${evs.length} open change requests and CAPAs${b.asOf?` \u00b7 SciLife data of ${fmtDate(String(b.asOf).slice(0,10))}`:''}</div></div></div>`;
+  if(!evs.length){return h+emptyState('No quality events loaded','Merge a tracker file that contains quality events (from SciLife) to see phases and deadlines here.')+'</div>';}
+  h+=`<div class="card" style="padding:0;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+    <thead><tr style="text-align:left;color:var(--text-light);font-size:10px;text-transform:uppercase;letter-spacing:.05em">
+      <th style="padding:10px 12px">Status</th><th style="padding:10px 8px">Event</th><th style="padding:10px 8px">Owner \u00b7 your role</th><th style="padding:10px 8px">Phase</th><th style="padding:10px 8px">Days in phase</th><th style="padding:10px 8px">Leave phase by</th><th style="padding:10px 8px">Closure due</th></tr></thead><tbody>`;
+  evs.forEach(({ev,c})=>{
+    const go=`state.tab='projects';state.projCollapsed[${JSON.stringify(ev.project||'')}]=false;render();setTimeout(()=>{const el=document.getElementById('proj-'+${JSON.stringify((ev.project||'').replace(/\s/g,''))});if(el)el.scrollIntoView({behavior:'smooth'});},50)`;
+    h+=`<tr onclick="${esc(go)}" style="border-top:1px solid var(--border);cursor:pointer" onmouseover="this.style.background='var(--accent-soft)'" onmouseout="this.style.background=''">
+      <td style="padding:9px 12px" title="${esc(c.why)}">${qePill(c.level)}</td>
+      <td style="padding:9px 8px"><span class="ref-chip" style="margin-left:0">${esc(ev.ref)}</span> ${esc(ev.title||'')}</td>
+      <td style="padding:9px 8px;color:var(--text-mid)">${esc(ev.owner||'')}${ev.myRole?` \u00b7 <span style="color:var(--text-light)">${esc(ev.myRole)}</span>`:''}</td>
+      <td style="padding:9px 8px">${esc(ev.phase||'')}${c.wf.length&&c.idx>=0?` <span style="color:var(--text-light);font-size:10px">(${c.idx+1} of ${c.wf.length})</span>`:''}</td>
+      <td style="padding:9px 8px;font-variant-numeric:tabular-nums">${c.inPhase!==null?`<b style="color:${c.cur&&c.inPhase>c.cur.p75?'#A8741A':'inherit'}">${c.inPhase}</b>`:'<span style="color:var(--text-light)">not recorded</span>'}${c.cur?` <span style="color:var(--text-light);font-size:10px">typical ${c.cur.median}</span>`:''}</td>
+      <td style="padding:9px 8px">${c.exitTypical?`<b style="color:${todayISO()>c.exitTypical?'var(--red)':'inherit'}">${fmtDate(c.exitTypical)}</b><div style="font-size:10px;color:var(--text-light)">${fmtDate(c.exitSafe)} with margin</div>`:'\u2014'}</td>
+      <td style="padding:9px 8px">${ev.closureDue?`${fmtDate(ev.closureDue)}<div style="font-size:10px;color:${c.daysLeft<0?'var(--red)':'var(--text-light)'}">${c.daysLeft<0?(-c.daysLeft)+' days overdue':c.daysLeft+' days left'}</div>`:'\u2014'}</td></tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  // Typical durations per phase
+  const wfs=b.workflows||{};
+  h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:14px">`+Object.entries(wfs).map(([wf,ph])=>`<div class="card" style="padding:12px 14px">
+    <div style="font-size:11px;font-weight:700;margin-bottom:6px">${wf==='CAPA'?'CAPA':'Change request'}: how long each phase takes</div>
+    <table style="width:100%;font-size:11px;border-collapse:collapse"><tr style="color:var(--text-light);font-size:10px"><td>Phase</td><td style="text-align:right">Typical (median)</td><td style="text-align:right">3 in 4 within</td><td style="text-align:right">9 in 10 within</td></tr>
+    ${ph.map(p=>`<tr style="border-top:1px solid var(--border)"><td style="padding:3px 0">${esc(p.name)}</td><td style="text-align:right">${p.median} days</td><td style="text-align:right">${p.p75} days</td><td style="text-align:right">${p.p90} days</td></tr>`).join('')}</table></div>`).join('')+`</div>
+  <p style="font-size:11px;color:var(--text-light);margin-top:12px;line-height:1.6;max-width:900px">SciLife sets one deadline per event, the closure due date; the change-control and CAPA procedures${b.procedures?` (${esc(b.procedures)})`:''} set no time limit per phase. <b>Leave phase by</b> is worked out backwards: closure due date minus the time the remaining phases usually take, measured on events closed since 2023${b.source?` (${esc(b.source)})`:''}. "Typical pace" uses the median; "with margin" uses the time 3 in 4 events stayed within. Treat these as guidance, not rules.</p></div>`;
+  return h;
+}
+
+// ═══════════════════════════════════════
+// TODAY: things that need attention without you ticking ◉
+// ═══════════════════════════════════════
+function renderTodayAttention(){
+  const in7=addDaysISO(todayISO(),7);
+  const alerts=qeEvents().map(ev=>({ev,c:qeCalc(ev)})).filter(x=>x.c.level!=='ok');
+  const starred=state.actions.filter(a=>isActive(a)&&a.priority&&!a.todayFocus&&isMine(a)&&a.status!=='Waiting'&&(!a.due||a.due>in7));
+  const waiting=state.actions.filter(isWaiting).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  let h='';
+  if(alerts.length){
+    h+=`<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">Quality events needing attention (${alerts.length})</div>`;
+    alerts.forEach(({ev,c})=>{h+=`<div class="card card-hover" onclick="state.tab='qe';render()" style="padding:9px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px">${qePill(c.level)}<span class="ref-chip" style="margin-left:0">${esc(ev.ref)}</span><span style="flex:1;min-width:200px">${esc(ev.title||'')}</span><span style="font-size:11px;color:var(--text-mid)">${esc(c.why)}</span></div>`;});
+    h+=`</div>`;
+  }
+  if(starred.length){
+    h+=`<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:#B478C8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">\u2605 Starred (${starred.length})</div>`;
+    starred.forEach(a=>{h+=`<div class="card card-hover" onclick="openEdit('${a.id}')" style="padding:8px 14px;margin-bottom:5px;cursor:pointer;display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:12.5px">${esc(a.action)}${refChip(a)}</span>${projTag(a.project)}${a.due?`<span style="font-size:10.5px;color:var(--text-mid)">${fmtDate(a.due)}</span>`:''}<div onclick="event.stopPropagation()">${actionBtns(a)}</div></div>`;});
+    h+=`</div>`;
+  }
+  if(waiting.length){
+    h+=`<details style="margin-bottom:16px"><summary style="font-size:11px;font-weight:600;color:#3F8F8A;text-transform:uppercase;letter-spacing:.06em;cursor:pointer">\u29D7 Waiting on others (${waiting.length})</summary><div style="margin-top:6px">`;
+    waiting.forEach(a=>{const age=daysSince(a.statusAt||a.createdAt);h+=`<div onclick="openEdit('${a.id}')" style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;border-radius:6px" onmouseover="this.style.background='var(--accent-soft)'" onmouseout="this.style.background=''"><b style="min-width:70px;font-size:11px;color:var(--text-mid)">${esc(a.owner||'')}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.action)}</span>${projTag(a.project)}<span style="font-size:10px;color:var(--text-light)">${a.due?fmtDate(a.due):(age!==null?age+' days':'')}</span></div>`;});
+    h+=`</div></details>`;
+  }
+  return h;
+}
+
 function statusBadge(st, id) {
   const sc=stColors(); const s=sc[st]||{bg:"rgba(0,0,0,.04)",fg:"var(--text-mid)"};
   if(!id) return `<span class="status-badge" style="background:${s.bg};color:${s.fg}">${st}</span>`;
@@ -949,7 +1186,7 @@ function getStats() {
   const prog = a.filter(x=>x.status==="In progress").length;
   const overdue = a.filter(x=>isOverdue(x.due,x.status)).length;
   const prio = a.filter(x=>x.priority&&x.status!=="Done"&&x.status!=="Cancelled").length;
-  const inbox = a.filter(x=>x.status!=="Done"&&x.status!=="Cancelled"&&(x.project==="Imported"||x.project==="Untagged"||!x.due||!x.measurable)).length;
+  const inbox = a.filter(inboxRule).length;
   const today = a.filter(x=>x.status!=="Done"&&x.status!=="Cancelled"&&(x.todayFocus||x.due===todayISO())).length;
   const xp = done * 10;
   const level = Math.floor(xp / 100) + 1;
@@ -3767,8 +4004,8 @@ function renderKanban(){
   const selProj=state.kanbanProj||'All';
   if(state.kbSearch===undefined)state.kbSearch='';
   const q=(state.kbSearch||'').toLowerCase();
-  const statuses=['Open','In progress','Blocked','Done'];
-  const colColors={Open:'#D4A04A','In progress':'#5B8DEF',Blocked:'#D96B6B',Done:'#5A9E7E'};
+  const statuses=['Open','In progress','Waiting','Blocked','Done'];
+  const colColors={Open:'#D4A04A','In progress':'#5B8DEF',Waiting:'#5BA8A0',Blocked:'#D96B6B',Done:'#5A9E7E'};
   let items=selProj==='All'?state.actions:state.actions.filter(a=>a.project===selProj);
   if(q)items=items.filter(a=>(a.action||'').toLowerCase().includes(q)||(a.owner||'').toLowerCase().includes(q)||(a.project||'').toLowerCase().includes(q));
 
@@ -3923,6 +4160,7 @@ const TABS = [
   {id:"actions",icon:'<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 4h7M4 7.5h7M4 11h4"/></svg>',label:"Actions",bg:"#E5484D"},
   {id:"kanban",icon:'<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2" width="3" height="7" rx="0.5"/><rect x="6" y="2" width="3" height="11" rx="0.5"/><rect x="10" y="2" width="3" height="5" rx="0.5"/></svg>',label:"Kanban"},
   {id:"projects",icon:'<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3h3l1.5 1.5H13v8H2z"/></svg>',label:"Projects"},
+  {id:"qe",icon:'<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M7.5 1.8l4.7 1.9v3.6c0 3-2 5-4.7 5.9C4.8 12.3 2.8 10.3 2.8 7.3V3.7z"/><path d="M5.4 7.4l1.5 1.5 2.8-3"/></svg>',label:"Quality events"},
   {g:"Reflect"},
   {id:"reflect",icon:'<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 3h3v3H3zM9 3h3v3H9zM3 9h3v3H3zM9 9h3v3H9z"/><path d="M5 5l1 1M11 5l-1 1M5 10l1 1M11 10l-1 1"/></svg>',label:"Habits"},
   {id:"diary",icon:'<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 2.5h9a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1v-8a1 1 0 011-1z"/><path d="M5 2.5v10M8 5.5h3M8 8h2"/></svg>',label:"Self Map"},
@@ -3941,6 +4179,7 @@ function renderNav() {
     let badge = "";
     if (t.id==="inbox" && s.inbox>0) badge = `<span class="badge" style="background:${t.bg||'#6B7280'}">${s.inbox}</span>`;
     if (t.id==="today" && s.today>0) badge = `<span class="badge" style="background:${t.bg||'#6B7280'}">${s.today}</span>`;
+    if (t.id==="qe") { const n=qeEvents().filter(ev=>qeCalc(ev).level!=="ok").length; if(n) badge = `<span class="badge" style="background:#D4A04A">${n}</span>`; }
     if (t.id==="actions" && s.overdue>0) badge = `<span class="badge" style="background:${t.bg||'#6B7280'}">${s.overdue}</span>`;
     return `<button class="${state.tab===t.id?'active':''}" data-tab="${t.id}" onclick="state.tab='${t.id}';render()">
       <span style="opacity:.5;width:16px;display:flex;align-items:center;justify-content:center">${t.icon}</span>${t.label}${badge}</button>`;
@@ -3964,6 +4203,7 @@ function render() {
       case "actions": main.innerHTML = renderActions(s); break;
       case "kanban": main.innerHTML = renderKanban(); break;
       case "projects": main.innerHTML = renderProjects(); break;
+      case "qe": main.innerHTML = renderQE(); break;
       case "import": main.innerHTML = renderImport(); break;
       case "calendar": main.innerHTML = renderCalendar(); break;
       case "diary": main.innerHTML = renderDiary(); break;
@@ -4081,6 +4321,8 @@ function renderToday(s) {
     h += `</div>`;
   }
 
+  h += renderTodayAttention();
+
   if (upcoming.length) {
     const g=state.upGroup||'due';
     h += `<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:14px">
@@ -4139,12 +4381,7 @@ function renderInbox(s) {
   const F = state.inboxF;
   
   // Full inbox before any filtering
-  const inboxAll = state.actions.filter(a=>{
-    if(a.status==="Done"||a.status==="Cancelled") return false;
-    if(a.ongoing) return false;
-    if(a.recur) return false;
-    return (a.project==="Imported"||a.project==="Untagged"||!a.due||!a.measurable);
-  });
+  const inboxAll = state.actions.filter(inboxRule);   // your own open actions missing a project, date or outcome
   
   // Apply user filters
   const inbox = inboxAll.filter(a=>{
@@ -4164,7 +4401,7 @@ function renderInbox(s) {
   const inboxProjs = [...new Set(inboxAll.map(a=>a.project).filter(Boolean))].sort();
   const inboxOwners = [...new Set(inboxAll.map(a=>a.owner).filter(Boolean))].sort();
   
-  let h = `<div class="fade-in"><div class="page-header"><div><h1>Inbox</h1><div class="subtitle">${inbox.length} of ${inboxAll.length} actions needing annotation</div></div></div>`;
+  let h = `<div class="fade-in"><div class="page-header"><div><h1>Inbox</h1><div class="subtitle">${inbox.length} of ${inboxAll.length} of your actions need a project, a due date or an outcome \u00b7 actions owned by others are under Waiting</div></div></div>`;
   
   // Filter bar
   if(inboxAll.length){
@@ -4213,7 +4450,7 @@ function renderInbox(s) {
     if (!a.due&&!a.ongoing&&!a.recur) reasons.push("no due date");
     if (!a.measurable) reasons.push("no outcome");
     const sel = state.selected.has(a.id);
-    h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:11px 14px;margin-bottom:6px;cursor:pointer;${sel?'background:var(--accent-soft);border-color:var(--accent)':''};animation:smSlideUp .22s cubic-bezier(.16,1,.3,1) both;animation-delay:${Math.min(i,12)*24}ms">
+    h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:8px 12px;margin-bottom:5px;cursor:pointer;${sel?'background:var(--accent-soft);border-color:var(--accent)':''};animation:smSlideUp .22s cubic-bezier(.16,1,.3,1) both;animation-delay:${Math.min(i,12)*24}ms">
       <div style="display:flex;gap:9px;align-items:flex-start">
         <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="margin-top:2px;flex-shrink:0">
         <div style="flex:1;min-width:0">
@@ -4226,7 +4463,7 @@ function renderInbox(s) {
         </div>
         ${actionBtns(a)}
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px solid var(--border)" onclick="event.stopPropagation()">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px;padding-left:24px" onclick="event.stopPropagation()">
         <select class="select" style="font-size:10px;padding:3px 7px;max-width:170px" onchange="if(this.value==='__new__'){var n=prompt('New project name:');if(n&&n.trim()){patch('${a.id}',{project:n.trim()});}else{this.value='${esc(a.project)}';}return;}patch('${a.id}',{project:this.value})">
           ${getProjects().map(p=>`<option ${p===a.project?'selected':''}>${esc(p)}</option>`).join("")}
           <option value="__new__">+ New project...</option>
@@ -4964,7 +5201,7 @@ function renderProjects() {
           subItems.forEach(a=>h+=projRowCompact(a,col));
         });
         const unassigned=open.filter(a=>!a.subproject);
-        if(unassigned.length&&subs.length)h+=`<div style="padding:8px 18px 4px;font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.05em">Unassigned</div>`;
+        if(unassigned.length&&subs.length)h+=`<div style="padding:8px 18px 4px;font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.05em">General</div>`;
         unassigned.forEach(a=>h+=projRowCompact(a,col));
         if(open.length===0)h+=`<div style="padding:16px 18px;font-size:11px;color:var(--text-light);text-align:center">No open actions</div>`;
         h+=`</div>`;
@@ -4996,7 +5233,7 @@ function renderProjects() {
           <button style="background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-mid);font-family:inherit" onclick="promptSub(event,this.dataset.p)" data-p="${esc(proj)}">+ sub</button>
         </div>
         <span style="font-size:10px;color:var(--text-light);transform:rotate(${collapsed?'-90deg':'0'});transition:transform .15s">\u25BE</span>
-      </div>`;
+      </div>${qeStrip(proj)}`;
 
     if (!collapsed) {
       h += `<div class="card" style="border-radius:0 0 10px 10px;overflow:hidden;border-top:none">`;
@@ -5024,7 +5261,7 @@ function renderProjects() {
         if(!subColl) subItems.forEach(a => h += projRow(a, col, depth+1));
       });
       const unassigned = open.filter(a=>!a.subproject);
-      if(unassigned.length && subs.length) h += `<div style="padding:6px 16px;background:var(--accent-soft);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text-light)">Unassigned</div>`;
+      if(unassigned.length && subs.length) h += `<div style="padding:6px 16px;background:var(--accent-soft);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text-light)">General</div>`;
       unassigned.forEach(a => h += projRow(a, col, 0));
       if (done.length) {
         h += `<details style="padding:6px 16px"><summary style="font-size:10.5px;color:var(--text-light);cursor:pointer">${done.length} completed</summary>`;
@@ -5167,7 +5404,7 @@ function openEdit(id) {
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Owner <input class="input" style="width:100%;margin-top:2px" value="${esc(a.owner)}" onchange="patch('${a.id}',{owner:this.value})"></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Status <select class="select" style="width:100%;margin-top:2px" onchange="patch('${a.id}',{status:this.value})">${STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join("")}</select></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578;grid-column:1/-1">Measurable outcome <input class="input" style="width:100%;margin-top:2px" value="${esc(a.measurable||'')}" onchange="patch('${a.id}',{measurable:this.value})"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Reference <span style="font-weight:400;color:var(--text-light)">(e.g. CR-2405, BC-026941)</span><input class="input" style="width:100%;margin-top:2px" value="${esc(a.ref||'')}" onchange="patch('${a.id}',{ref:this.value.trim()})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Reference <span style="font-weight:400;color:var(--text-light)">(e.g. CR-1234, BC-000123)</span><input class="input" style="width:100%;margin-top:2px" value="${esc(a.ref||'')}" onchange="patch('${a.id}',{ref:this.value.trim()})"></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Link <span style="font-weight:400;color:var(--text-light)">(meeting note, SciLife, …)</span><div style="display:flex;gap:4px;margin-top:2px"><input class="input" style="flex:1" value="${esc(a.link||'')}" placeholder="https://" onchange="patch('${a.id}',{link:this.value.trim()})">${safeUrl(a.link)?`<a class="btn btn-ghost" style="padding:5px 9px" href="${esc(a.link)}" target="_blank" rel="noopener" title="Open">\u2197</a>`:''}</div></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Project <select class="select" style="width:100%;margin-top:2px" onchange="if(this.value==='__new__'){var n=prompt('New project name:');if(n&&n.trim()){addAction({action:'(placeholder \u2014 delete after adding real actions)',owner:'Me',project:n.trim(),status:'Open'});patch('${a.id}',{project:n.trim(),subproject:''});this.closest('.modal-overlay').remove();openEdit('${a.id}');}else{this.value='${esc(a.project)}';}return;}patch('${a.id}',{project:this.value,subproject:''})">${projs.map(p=>`<option ${p===a.project?'selected':''}>${esc(p)}</option>`).join("")}<option value="__new__">+ New project...</option></select></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Sub-project
