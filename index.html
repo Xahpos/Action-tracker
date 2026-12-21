@@ -458,7 +458,10 @@ body.dark .sb-btn:hover{background:rgba(255,255,255,.05)}
   .sidebar .logo p{display:flex;align-items:baseline}
   .sidebar nav button{padding:7px 10px}
   main{padding:40px 52px 72px}
-  main:not([data-tab="kanban"]) > .fade-in{max-width:1140px;margin-left:auto;margin-right:auto}
+  main:not([data-tab="kanban"]) > .fade-in{max-width:1240px;margin-left:auto;margin-right:auto}
+  /* data-heavy pages use the full width, so wide screens don't show empty margins */
+  main[data-tab="projects"] > .fade-in,main[data-tab="actions"] > .fade-in,main[data-tab="qe"] > .fade-in,main[data-tab="inbox"] > .fade-in{max-width:none;margin-left:0;margin-right:0}
+  main[data-tab="projects"],main[data-tab="actions"],main[data-tab="qe"],main[data-tab="inbox"]{padding-left:36px;padding-right:36px}
 }
 @media(max-width:900px){.sb-foot{display:none}}
 @media(max-width:480px){button[title="Add with details"]{display:none}}
@@ -580,7 +583,7 @@ main .select{max-width:260px}
 <div class="sidebar">
   <div class="logo">
     <h2>Action Tracker</h2>
-    <p><span id="action-count">0 actions</span><span class="ver">v9.1</span></p>
+    <p><span id="action-count">0 actions</span><span class="ver">v9.2</span></p>
   </div>
   <nav id="nav"></nav>
   <div class="sb-foot">
@@ -613,7 +616,7 @@ main .select{max-width:260px}
 // ═══════════════════════════════════════
 // *** REPLACE THESE WITH YOUR OWN VALUES ***
 // See setup guide at the bottom of this file
-const APP_VERSION = 'v9.1';
+const APP_VERSION = 'v9.2';
 console.log('%c Action Tracker ' + APP_VERSION, 'background:#6E66C8;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
@@ -888,7 +891,7 @@ function loadState() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      state.actions = (d.actions||[]).map(a => ({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a}));
+      state.actions = (d.actions||[]).map(a => ({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a,status:a.status||'Open'}));
       state.meetings = d.meetings || [];
       state.archived = d.archived || [];
       state.subProjects = d.subProjects || {};
@@ -990,7 +993,7 @@ function importJSON(e) {
       // Files that declare themselves as merge files are merged, never used to replace your data
       if (d.mode === "merge") { mergeData(d); return; }
       if (state.actions.length && !confirm(`Replace ALL ${state.actions.length} current actions with the ${(d.actions||[]).length} in this file?\n\nThis overwrites your tracker (and Google Drive on next sync).\nTo add to your tracker instead, cancel and use "Merge JSON".`)) return;
-      if (d.actions) state.actions = d.actions.map(a => ({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a}));
+      if (d.actions) state.actions = d.actions.map(a => ({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a,status:a.status||'Open'}));
       if (d.meetings) state.meetings = d.meetings;
       if (d.archived) state.archived = d.archived;
       if (d.subProjects) state.subProjects = d.subProjects;
@@ -1238,7 +1241,7 @@ function mergeSnapshots(L,R){
 }
 function applyMerged(m){
   const before=JSON.stringify([state.actions,state.archived]);
-  state.actions=m.actions.map(a=>({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a}));
+  state.actions=m.actions.map(a=>({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a,status:a.status||'Open'}));
   state.archived=m.archived;state.meetings=m.meetings;state.subProjects=m.subProjects;state.milestones=m.milestones;
   state.diary=m.diary;state.qe=m.qe;state.deleted=m.deleted;
   initStamps();
@@ -6010,7 +6013,7 @@ STEP 4: Create API Key
 STEP 5: Paste into this file
   1. Open this HTML file in a text editor
   2. Find these lines near the top of the <script>:
-     const APP_VERSION = 'v9.1';
+     const APP_VERSION = 'v9.2';
 console.log('%c Action Tracker ' + APP_VERSION, 'background:#6E66C8;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
