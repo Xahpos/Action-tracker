@@ -168,6 +168,10 @@ textarea.input{resize:vertical}
 .btn-ghost:hover{color:var(--text);background:rgba(38,35,62,.03)}
 
 /* ═ BADGES ═ */
+.ref-chip{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:600;line-height:15px;vertical-align:1px;background:rgba(91,141,239,.12);color:#3D62B8;white-space:nowrap;font-family:var(--mono,monospace)}
+body.dark .ref-chip{background:rgba(91,141,239,.2);color:#9DB8F5}
+.ref-link{margin-left:4px;font-size:11px;color:var(--text-light);text-decoration:none}
+.ref-link:hover{color:var(--accent)}
 .status-badge{display:inline-flex;align-items:center;padding:2.5px 8px;border-radius:20px;font-size:var(--fs-xs);font-weight:600;white-space:nowrap;letter-spacing:.01em}
 .proj-tag{display:inline-flex;align-items:center;padding:2.5px 8px;border-radius:20px;font-size:var(--fs-2xs);font-weight:500;white-space:nowrap;letter-spacing:.01em}
 
@@ -389,7 +393,7 @@ tbody tr:hover{background:var(--accent-soft)}
   <div class="logo">
     <h2>Action Tracker</h2>
     <p id="action-count">149 actions</p>
-    <p style="font-size:8px;color:#4A7BF7;opacity:.6;margin-top:1px;font-family:var(--mono)">v8.5</p>
+    <p style="font-size:8px;color:#4A7BF7;opacity:.6;margin-top:1px;font-family:var(--mono)">v8.6</p>
   </div>
   <nav id="nav"></nav>
   <div style="padding:6px 12px;border-top:1px solid rgba(255,255,255,.06)">
@@ -406,6 +410,8 @@ tbody tr:hover{background:var(--accent-soft)}
     <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="toggleDark()" title="Toggle dark mode (D)">&#9681;</button>
     <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="document.getElementById('import-file').click()" title="Import JSON data file">JSON Import</button>
     <input type="file" id="import-file" accept=".json" hidden onchange="importJSON(event)">
+    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="document.getElementById('merge-file').click()" title="Add actions from a JSON file without removing anything">Merge JSON</button>
+    <input type="file" id="merge-file" accept=".json" hidden onchange="mergeJSON(event)">
   </div>
 </div>
 <main id="main"></main>
@@ -417,7 +423,7 @@ tbody tr:hover{background:var(--accent-soft)}
 // ═══════════════════════════════════════
 // *** REPLACE THESE WITH YOUR OWN VALUES ***
 // See setup guide at the bottom of this file
-const APP_VERSION = 'v8.5';
+const APP_VERSION = 'v8.6';
 console.log('%c Action Tracker ' + APP_VERSION, 'background:#4A7BF7;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
@@ -713,12 +719,56 @@ function exportJSON() {
   a.click();
   toast("JSON exported");
 }
+// Merge import: adds new actions, never removes or overwrites what is already there.
+// Actions are matched on extId (stable key from the source, e.g. "sl:CR-2405:due"), else on id.
+// For a match, only empty fields are filled in and ref/link/source are refreshed, so your edits survive.
+function mergeData(d) {
+  const key = a => a.extId || a.id;
+  const live = new Map(state.actions.map(a => [key(a), a]));
+  const arch = new Set(state.archived.map(key));
+  let added = 0, updated = 0, skipped = 0;
+  (d.actions || []).forEach(inc => {
+    const k = key(inc);
+    if (!k) return;
+    if (arch.has(k)) { skipped++; return; }           // you archived it: don't bring it back
+    const cur = live.get(k);
+    if (!cur) {
+      const a = {startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,notes:"",subproject:"",createdAt:todayISO(),sortIdx:Date.now()+added,...inc};
+      if (!a.id || state.actions.some(x => x.id === a.id)) a.id = uid();
+      if (!a.project) a.project = "Imported";
+      state.actions.push(a); live.set(k, a); added++;
+      return;
+    }
+    let touched = false;
+    ['ref','link','source'].forEach(f => { if (inc[f] && cur[f] !== inc[f]) { cur[f] = inc[f]; touched = true; } });
+    ['measurable','due','subproject','notes'].forEach(f => { if (inc[f] && !cur[f]) { cur[f] = inc[f]; touched = true; } });
+    if (!cur.extId && inc.extId) { cur.extId = inc.extId; touched = true; }
+    touched ? updated++ : skipped++;
+  });
+  Object.entries(d.subProjects || {}).forEach(([p, subs]) => {
+    state.subProjects[p] = [...new Set([...(state.subProjects[p] || []), ...subs])];
+  });
+  if (added) state.meetings.push({name: "Merge import" + (d.generatedAt ? " " + d.generatedAt : ""), date: todayISO(), count: added});
+  saveState(); render();
+  toast(`Merged: ${added} added, ${updated} updated, ${skipped} unchanged`);
+}
+function mergeJSON(e) {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => { try { mergeData(JSON.parse(ev.target.result)); } catch(err) { toast("Merge failed: not a valid JSON file"); } };
+  r.readAsText(f);
+  e.target.value = "";
+}
 function importJSON(e) {
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
+  e.target.value = "";
   r.onload = ev => {
     try {
       const d = JSON.parse(ev.target.result);
+      // Files that declare themselves as merge files are merged, never used to replace your data
+      if (d.mode === "merge") { mergeData(d); return; }
+      if (state.actions.length && !confirm(`Replace ALL ${state.actions.length} current actions with the ${(d.actions||[]).length} in this file?\n\nThis overwrites your tracker (and Google Drive on next sync).\nTo add to your tracker instead, cancel and use "Merge JSON".`)) return;
       if (d.actions) state.actions = d.actions.map(a => ({startDate:"",deps:[],isMilestone:false,gantt:false,priority:false,todayFocus:false,sortIdx:0,...a}));
       if (d.meetings) state.meetings = d.meetings;
       if (d.archived) state.archived = d.archived;
@@ -861,6 +911,15 @@ function dueColor(d,st) {
   return "var(--text-mid)";
 }
 function esc(s) { return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+// Reference chip (e.g. CR-2405, BC-026941) + source link, shown next to an action's title
+function safeUrl(u){ return /^https?:\/\//i.test(u||'') ? u : ''; }
+function refChip(a){
+  if(!a||(!a.ref&&!a.link)) return '';
+  const url=safeUrl(a.link);
+  const chip=a.ref?`<span class="ref-chip" title="${esc(a.source?a.source+' reference':'Reference')}">${esc(a.ref)}</span>`:'';
+  const lnk=url?`<a class="ref-link" href="${esc(url)}" target="_blank" rel="noopener" title="Open source${a.source?' ('+esc(a.source)+')':''}" onclick="event.stopPropagation()">\u2197</a>`:'';
+  return chip+lnk;
+}
 function statusBadge(st, id) {
   const sc=stColors(); const s=sc[st]||{bg:"rgba(0,0,0,.04)",fg:"var(--text-mid)"};
   if(!id) return `<span class="status-badge" style="background:${s.bg};color:${s.fg}">${st}</span>`;
@@ -3760,7 +3819,7 @@ function renderKanban(){
     const od=a.due&&isOverdue(a.due,a.status);
     return `<div class="kanban-card${sel?' kb-sel':''}" draggable="true" ondragstart="state.dragId='${a.id}';event.dataTransfer.effectAllowed='move'" ondragend="state.dragId=null" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="event.preventDefault();toggleSelect('${a.id}');if(state.selected.size)showBulkMenu(event)" style="animation:smSlideUp .18s both;animation-delay:${Math.min(i,10)*18}ms;${od?'border-left:3px solid var(--red);padding-left:11px;':''}">
       ${st!=='Done'?`<button class="kb-done-btn" title="Mark done" onclick="event.stopPropagation();patch('${a.id}',{status:'Done'});toast('Done')">\u2713</button>`:''}
-      <div class="kanban-title">${esc(a.action)}</div>
+      <div class="kanban-title">${esc(a.action)}${refChip(a)}</div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         ${selProj==='All'&&lanes!=='project'?`<span style="font-size:8.5px;padding:2px 8px;border-radius:20px;background:${col}14;color:${col};font-weight:600">${esc(subLabel(a.project)||a.project).slice(0,20)}</span>`:''}
         ${lanes!=='owner'?`<span style="font-size:9.5px;color:var(--text-light)">${esc(a.owner)}</span>`:''}
@@ -4002,7 +4061,7 @@ function renderToday(s) {
     const stCnt=a.subtasks&&a.subtasks.length?a.subtasks.filter(t=>t.done).length+'/'+a.subtasks.length:'';
     h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:8px;align-items:center;border-left:3px solid var(--accent);${sel?'background:var(--accent-soft)':''}">
       <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="flex-shrink:0">
-      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;line-height:1.35">${esc(a.action)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;line-height:1.35">${esc(a.action)}${refChip(a)}</div>
         <div style="display:flex;gap:7px;margin-top:3px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-mid)">${esc(a.owner)}</span>${projTag(a.project)}${a.due?`<span style="font-size:10.5px;color:var(--text-mid)">${fmtDate(a.due)}</span>`:""}${stCnt?`<span style="font-size:9.5px;color:var(--text-light)">\u25B8 ${stCnt}</span>`:''}</div>
       </div>${actionBtns(a)}</div>`;
   });
@@ -4015,7 +4074,7 @@ function renderToday(s) {
       const sel = state.selected.has(a.id);
       h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:8px;align-items:center;border-left:3px solid var(--danger);${sel?'background:var(--accent-soft)':''}">
         <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="flex-shrink:0">
-        <div style="flex:1;min-width:0"><span style="font-size:13px">${esc(a.action)}</span>
+        <div style="flex:1;min-width:0"><span style="font-size:13px">${esc(a.action)}${refChip(a)}</span>
           <div style="display:flex;gap:6px;margin-top:3px"><span style="font-size:11px;color:var(--text-mid)">${esc(a.owner)}</span>${projTag(a.project)}</div>
         </div>${actionBtns(a)}</div>`;
     });
@@ -4158,7 +4217,7 @@ function renderInbox(s) {
       <div style="display:flex;gap:9px;align-items:flex-start">
         <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="margin-top:2px;flex-shrink:0">
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;line-height:1.35">${esc(a.action)}</div>
+          <div style="font-size:13px;font-weight:600;line-height:1.35">${esc(a.action)}${refChip(a)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px;font-size:10.5px;color:var(--text-light)">
             <span style="color:var(--text-mid)">${esc(a.owner)}</span>
             ${projTag(a.project)}
@@ -4450,7 +4509,7 @@ function renderActions(s) {
   if (state.fOwner!=="All") filtered = filtered.filter(a=>a.owner.includes(state.fOwner));
   if (state.fPrio) filtered = filtered.filter(a=>a.priority);
   if (state.fDate) { if(state.fDate==="today") filtered=filtered.filter(a=>a.createdAt===todayISO()); else if(state.fDate==="week"){const w=new Date();w.setDate(w.getDate()-7);const ws=w.toISOString().slice(0,10);filtered=filtered.filter(a=>a.createdAt>=ws);} else filtered=filtered.filter(a=>a.createdAt===state.fDate); }
-  if (state.search) { const q=state.search.toLowerCase(); filtered=filtered.filter(a=>(a.action+a.num+a.owner).toLowerCase().includes(q)); }
+  if (state.search) { const q=state.search.toLowerCase(); filtered=filtered.filter(a=>[a.action,a.num,a.owner,a.ref,a.project].join(' ').toLowerCase().includes(q)); }
 
   let h = `<div class="fade-in"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
     <div style="display:flex;align-items:baseline;gap:12px"><h1>Actions</h1><span class="subtitle" style="margin:0">${filtered.length} of ${state.actions.length}</span>
@@ -4515,7 +4574,7 @@ function renderActions(s) {
       const sel = state.selected.has(a.id);
       h += `<tr onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="if(state.selected.size>0){showBulkMenu(event);}else{event.preventDefault();toggleSelect('${a.id}');showBulkMenu(event);}" style="cursor:pointer;background:${sel?'var(--accent-soft)':od?'rgba(255,69,58,.03)':'transparent'}">
         <td onclick="event.stopPropagation()"><input type="checkbox" ${sel?'checked':''} onchange="toggleSelect('${a.id}')"></td>
-        <td style="max-width:280px"><div style="font-weight:${a.priority?600:500}">${esc(a.action)}${a.subtasks&&a.subtasks.length?`<span style="font-size:9.5px;color:var(--text-light);margin-left:7px;font-weight:400">\u25B8 ${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length}</span>`:''}</div></td>
+        <td style="max-width:280px"><div style="font-weight:${a.priority?600:500}">${esc(a.action)}${refChip(a)}${a.subtasks&&a.subtasks.length?`<span style="font-size:9.5px;color:var(--text-light);margin-left:7px;font-weight:400">\u25B8 ${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length}</span>`:''}</div></td>
         ${cv.owner!==false?`<td><span style="font-weight:600;font-size:12px">${esc(a.owner)}</span></td>`:''}
         ${cv.added!==false?`<td><span style="font-size:11px;color:var(--text-light)">${a.createdAt?fmtDate(a.createdAt):'—'}</span></td>`:''}
         ${cv.due!==false?`<td>${a.due?`<span style="color:${dueColor(a.due,a.status)};font-weight:${isOverdue(a.due,a.status)?700:500}">${fmtDate(a.due)}</span>`:''}</td>`:''}
@@ -4985,7 +5044,7 @@ function projRowCompact(a, col){
   const st = ST[a.status]||ST.Open;
   return `<div onclick="if(event.shiftKey||event.ctrlKey||event.metaKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="display:flex;align-items:center;gap:8px;padding:7px 18px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;transition:background .08s;background:${sel?'var(--accent-soft)':''}" onmouseover="this.style.background='var(--accent-soft)'" onmouseout="this.style.background='${sel?'var(--accent-soft)':''}'">
     
-    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${a.status==='Done'?'text-decoration:line-through;opacity:.5':''}">${esc(a.action)}</span>
+    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${a.status==='Done'?'text-decoration:line-through;opacity:.5':''}">${esc(a.action)}${refChip(a)}</span>
     ${a.owner?`<span style="font-size:10.5px;color:var(--text-light);flex-shrink:0">${esc(a.owner)}</span>`:''}
     ${a.due?`<span style="font-size:10px;color:${isOverdue(a.due,a.status)?'var(--danger)':'var(--text-light)'};flex-shrink:0;font-weight:${isOverdue(a.due,a.status)?600:400}">${fmtDate(a.due)}</span>`:''}
     <span style="font-size:9.5px;padding:2px 7px;border-radius:10px;background:${st.bg};color:${st.fg};flex-shrink:0;font-weight:600">${a.status}</span>
@@ -4998,7 +5057,7 @@ function projRow(a, col, depth) {
   return `<div draggable="true" ondragstart="state.dragId='${a.id}';event.dataTransfer.effectAllowed='move'" ondragend="state.dragId=null" ondragover="event.preventDefault();this.style.background='var(--accent-soft)'" ondragleave="this.style.background='${sel?'var(--accent-soft)':''}'" ondrop="event.preventDefault();this.style.background='';handleReorder(state.dragId,'${a.id}')" onclick="if(event.shiftKey||event.ctrlKey||event.metaKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="if(state.selected.size>0){showBulkMenu(event);}else{event.preventDefault();toggleSelect('${a.id}');showBulkMenu(event);}" style="display:flex;align-items:center;gap:7px;padding:7px 14px 7px ${18+depth*18}px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;transition:background .08s;background:${sel?'var(--accent-soft)':''}" onmouseover="if(!${sel})this.style.background='var(--accent-soft)'" onmouseout="this.style.background='${sel?'var(--accent-soft)':''}'">
     <span style="cursor:grab;color:var(--text-light);font-size:11px;flex-shrink:0;opacity:.35" onclick="event.stopPropagation()" title="Drag to reorder">\u2847</span>
     
-    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${sel?600:400}">${esc(a.action)}${stCnt?`<span style="font-size:9.5px;color:var(--text-light);margin-left:7px;font-weight:400">\u25B8 ${stCnt}</span>`:''}</span>
+    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${sel?600:400}">${esc(a.action)}${refChip(a)}${stCnt?`<span style="font-size:9.5px;color:var(--text-light);margin-left:7px;font-weight:400">\u25B8 ${stCnt}</span>`:''}</span>
     <span style="font-size:10.5px;color:var(--text-mid);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.owner)}</span>
     ${a.due?`<span style="font-size:10px;font-weight:600;color:${isOverdue(a.due,a.status)?'var(--red)':'var(--text-light)'}">${fmtDate(a.due)}</span>`:(a.ongoing?'<span style="font-size:10px;color:var(--text-light)" title="Ongoing">\u221E</span>':'')}
     ${statusBadge(a.status,a.id)}${actionBtns(a)}</div>`;
@@ -5009,7 +5068,7 @@ function projRow(a, col, depth) {
 // ═══════════════════════════════════════
 function renderImport() {
   return `<div class="fade-in"><h1 style="margin-bottom:4px">Import</h1>
-    <p style="font-size:12px;color:var(--text-light);margin-bottom:12px">Paste meeting markdown here. For JSON data files, use the <b>JSON Import</b> button in the sidebar.</p>
+    <p style="font-size:12px;color:var(--text-light);margin-bottom:12px">Paste meeting markdown here. For JSON data files, use <b>Merge JSON</b> in the sidebar to add actions without removing anything (<b>JSON Import</b> replaces everything).</p>
     <div class="card" style="padding:16px">
       <div style="display:flex;gap:6px;margin-bottom:8px">
         <label class="btn btn-default" style="cursor:pointer">Upload .md<input type="file" accept=".md,.txt" hidden onchange="handleMDUpload(event)"></label>
@@ -5108,6 +5167,8 @@ function openEdit(id) {
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Owner <input class="input" style="width:100%;margin-top:2px" value="${esc(a.owner)}" onchange="patch('${a.id}',{owner:this.value})"></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Status <select class="select" style="width:100%;margin-top:2px" onchange="patch('${a.id}',{status:this.value})">${STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join("")}</select></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578;grid-column:1/-1">Measurable outcome <input class="input" style="width:100%;margin-top:2px" value="${esc(a.measurable||'')}" onchange="patch('${a.id}',{measurable:this.value})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Reference <span style="font-weight:400;color:var(--text-light)">(e.g. CR-2405, BC-026941)</span><input class="input" style="width:100%;margin-top:2px" value="${esc(a.ref||'')}" onchange="patch('${a.id}',{ref:this.value.trim()})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Link <span style="font-weight:400;color:var(--text-light)">(meeting note, SciLife, …)</span><div style="display:flex;gap:4px;margin-top:2px"><input class="input" style="flex:1" value="${esc(a.link||'')}" placeholder="https://" onchange="patch('${a.id}',{link:this.value.trim()})">${safeUrl(a.link)?`<a class="btn btn-ghost" style="padding:5px 9px" href="${esc(a.link)}" target="_blank" rel="noopener" title="Open">\u2197</a>`:''}</div></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Project <select class="select" style="width:100%;margin-top:2px" onchange="if(this.value==='__new__'){var n=prompt('New project name:');if(n&&n.trim()){addAction({action:'(placeholder \u2014 delete after adding real actions)',owner:'Me',project:n.trim(),status:'Open'});patch('${a.id}',{project:n.trim(),subproject:''});this.closest('.modal-overlay').remove();openEdit('${a.id}');}else{this.value='${esc(a.project)}';}return;}patch('${a.id}',{project:this.value,subproject:''})">${projs.map(p=>`<option ${p===a.project?'selected':''}>${esc(p)}</option>`).join("")}<option value="__new__">+ New project...</option></select></label>
       <label style="font-size:10.5px;font-weight:600;color:#5A6578">Sub-project
         <div style="display:flex;gap:4px;margin-top:2px">
@@ -5471,7 +5532,7 @@ STEP 4: Create API Key
 STEP 5: Paste into this file
   1. Open this HTML file in a text editor
   2. Find these lines near the top of the <script>:
-     const APP_VERSION = 'v8.5';
+     const APP_VERSION = 'v8.6';
 console.log('%c Action Tracker ' + APP_VERSION, 'background:#4A7BF7;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══

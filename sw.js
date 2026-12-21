@@ -1,4 +1,4 @@
-const CACHE_NAME = 'action-tracker-v2';
+const CACHE_NAME = 'action-tracker-v3';
 const ASSETS = ['./index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
