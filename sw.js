@@ -1,6 +1,6 @@
-// v9.2 — bump CACHE_NAME on every deploy so phones drop the old copy
-const CACHE_NAME = 'action-tracker-v11';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+// v9.3 — bump CACHE_NAME on every deploy so phones drop the old copy
+const CACHE_NAME = 'action-tracker-v12';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS).catch(() => {})));

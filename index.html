@@ -6,11 +6,12 @@
 <title>Action Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#F7F6F9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E1B2E" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Actions">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap" rel="stylesheet">
 <style>
@@ -583,7 +584,7 @@ main .select{max-width:260px}
 <div class="sidebar">
   <div class="logo">
     <h2>Action Tracker</h2>
-    <p><span id="action-count">0 actions</span><span class="ver">v9.2</span></p>
+    <p><span id="action-count">0 actions</span><span class="ver">v9.3</span></p>
   </div>
   <nav id="nav"></nav>
   <div class="sb-foot">
@@ -616,7 +617,7 @@ main .select{max-width:260px}
 // ═══════════════════════════════════════
 // *** REPLACE THESE WITH YOUR OWN VALUES ***
 // See setup guide at the bottom of this file
-const APP_VERSION = 'v9.2';
+const APP_VERSION = 'v9.3';
 console.log('%c Action Tracker ' + APP_VERSION, 'background:#6E66C8;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
@@ -1372,12 +1373,12 @@ function renderTodayAttention(){
   }
   if(starred.length){
     h+=`<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:var(--amber);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">\u2726 Priority (${starred.length})</div>`;
-    starred.forEach(a=>{h+=`<div class="card card-hover" onclick="openEdit('${a.id}')" style="padding:8px 14px;margin-bottom:5px;cursor:pointer;display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:12.5px">${esc(a.action)}${refChip(a)}</span>${projTag(a.project)}${a.due?`<span style="font-size:10.5px;color:var(--text-mid)">${fmtDate(a.due)}</span>`:''}<div onclick="event.stopPropagation()">${actionBtns(a)}</div></div>`;});
+    starred.forEach(a=>{h+=`<div class="card card-hover" onclick="openEdit('${a.id}')" style="padding:8px 14px;margin-bottom:5px;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center"><span style="flex:1 1 240px;min-width:0;font-size:12.5px">${esc(a.action)}${refChip(a)}</span>${projTag(a.project)}${a.due?`<span style="font-size:10.5px;color:var(--text-mid)">${fmtDate(a.due)}</span>`:''}<div onclick="event.stopPropagation()">${actionBtns(a)}</div></div>`;});
     h+=`</div>`;
   }
   if(waiting.length){
     h+=`<details style="margin-bottom:16px"><summary style="font-size:11px;font-weight:600;color:#3F8F8A;text-transform:uppercase;letter-spacing:.06em;cursor:pointer">\u29D7 Waiting on others (${waiting.length})</summary><div style="margin-top:6px">`;
-    waiting.forEach(a=>{const age=daysSince(a.statusAt||a.createdAt);h+=`<div onclick="openEdit('${a.id}')" style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;border-radius:6px" onmouseover="this.style.background='var(--accent-soft)'" onmouseout="this.style.background=''"><b style="min-width:70px;font-size:11px;color:var(--text-mid)">${esc(a.owner||'')}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.action)}</span>${projTag(a.project)}<span style="font-size:10px;color:var(--text-light)">${a.due?fmtDate(a.due):(age!==null?age+' days':'')}</span></div>`;});
+    waiting.forEach(a=>{const age=daysSince(a.statusAt||a.createdAt);h+=`<div onclick="openEdit('${a.id}')" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 9px;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer;border-radius:6px" onmouseover="this.style.background='var(--accent-soft)'" onmouseout="this.style.background=''"><b style="min-width:70px;font-size:11px;color:var(--text-mid)">${esc(a.owner||'')}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.action)}</span>${projTag(a.project)}<span style="font-size:10px;color:var(--text-light)">${a.due?fmtDate(a.due):(age!==null?age+' days':'')}</span></div>`;});
     h+=`</div></details>`;
   }
   return h;
@@ -6013,7 +6014,7 @@ STEP 4: Create API Key
 STEP 5: Paste into this file
   1. Open this HTML file in a text editor
   2. Find these lines near the top of the <script>:
-     const APP_VERSION = 'v9.2';
+     const APP_VERSION = 'v9.3';
 console.log('%c Action Tracker ' + APP_VERSION, 'background:#6E66C8;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
