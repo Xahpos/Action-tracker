@@ -1,8 +1,9 @@
-const CACHE_NAME = 'action-tracker-v4';
-const ASSETS = ['./index.html', './manifest.json'];
+// v9.1 — bump CACHE_NAME on every deploy so phones drop the old copy
+const CACHE_NAME = 'action-tracker-v10';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS).catch(()=>{})));
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS).catch(() => {})));
   self.skipWaiting();
 });
 
@@ -13,15 +14,21 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
+// Network first (always fresh after a deploy), cache only as the offline fallback.
+// Google sign-in and Drive calls are never cached.
 self.addEventListener('fetch', e => {
-  const isNav = e.request.mode === 'navigate' || e.request.url.endsWith('index.html') || e.request.url.endsWith('/Action-tracker/');
-  // For the app shell: bypass the HTTP cache so a new deploy shows up immediately.
+  if (e.request.method !== 'GET') return;
+  const url = e.request.url;
+  if (/googleapis\.com|accounts\.google\.com|gstatic\.com/.test(url)) return;
+  const isNav = e.request.mode === 'navigate' || url.endsWith('index.html') || url.endsWith('/Action-tracker/');
   const req = isNav ? new Request(e.request, { cache: 'no-cache' }) : e.request;
   e.respondWith(
     fetch(req).then(resp => {
-      const clone = resp.clone();
-      caches.open(CACHE_NAME).then(c => c.put(e.request, clone)).catch(()=>{});
+      if (resp && resp.ok && url.startsWith(self.location.origin)) {
+        const clone = resp.clone();
+        caches.open(CACHE_NAME).then(c => c.put(e.request, clone)).catch(() => {});
+      }
       return resp;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
   );
 });

@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Action Tracker</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4A7BF7">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#F7F6F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1B2E" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap" rel="stylesheet">
@@ -409,6 +413,154 @@ tbody tr:hover{background:var(--accent-soft)}
   tr:hover .action-btns,.card:hover .action-btns,div:hover>.action-btns{opacity:1}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ═══════════════════════════════════════════════════════════════
+   v9.0 QUIET — one flat surface, hairlines instead of boxes,
+   a single accent, colour only where it means something
+   (overdue = red, focus = violet, done = green, priority = amber).
+   ═══════════════════════════════════════════════════════════════ */
+:root{--bg:#F7F6F9;--card:rgba(255,255,255,.8);--border:rgba(38,35,62,.065);--border-vis:rgba(38,35,62,.12);--shadow-sm:none;--shadow-md:0 2px 14px rgba(38,35,62,.05)}
+body{background:var(--bg)}
+body.dark{background:var(--bg)}
+
+/* Sidebar: flat, calm, active item is a white pill */
+.sidebar{background:#EFEEF4;border-right:1px solid var(--border)}
+.sidebar::before,.sidebar::after{display:none}
+.sidebar nav button{color:var(--text-mid);border-radius:9px}
+.sidebar nav button:hover{background:rgba(38,35,62,.045);color:var(--text)}
+.sidebar nav button.active{background:#fff;color:var(--text);font-weight:550;box-shadow:0 1px 2px rgba(38,35,62,.06),0 0 0 1px rgba(38,35,62,.035)}
+.sidebar nav button.active::before{display:none}
+.sidebar nav button > span:first-child{opacity:.55!important}
+.sidebar nav button.active > span:first-child{opacity:1!important;color:var(--accent)}
+.sidebar nav button.active[data-tab="reflect"] > span:first-child,.sidebar nav button.active[data-tab="diary"] > span:first-child{color:var(--green)}
+.sidebar nav button .badge{background:transparent!important;color:var(--text-light)!important;box-shadow:none!important;font-size:11px;font-weight:500;padding:0;min-width:0}
+.sidebar nav button[data-tab="actions"] .badge{color:var(--red)!important}
+.sidebar nav > div > div{color:var(--text-light)!important;opacity:.75;font-weight:600!important;letter-spacing:.09em!important}
+.sidebar .logo h2{color:var(--text);font-weight:650;letter-spacing:-.02em}
+.sidebar .logo p{color:var(--text-light)}
+.sidebar .logo .ver{font-family:var(--mono);font-size:9px;opacity:.65;margin-left:8px}
+.sb-foot{padding:10px 10px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.sb-row{display:flex;align-items:center;gap:1px}
+.sb-btn{background:none;border:none;cursor:pointer;font-family:var(--font);font-size:10.5px;color:var(--text-light);padding:4px 7px;border-radius:6px;transition:color .12s,background .12s;white-space:nowrap}
+.sb-btn:hover{color:var(--text);background:rgba(38,35,62,.05)}
+.sync-status{font-size:10.5px;color:var(--text-light);padding-left:7px}
+body.dark .sidebar{background:#19172A;border-right-color:rgba(255,255,255,.05)}
+body.dark .sidebar .logo h2{color:var(--text)}
+body.dark .sidebar nav button{color:var(--text-mid)}
+body.dark .sidebar nav button:hover{background:rgba(255,255,255,.04);color:var(--text)}
+body.dark .sidebar nav button.active{background:rgba(255,255,255,.075);box-shadow:none;color:var(--text)}
+body.dark .sb-foot{border-top-color:rgba(255,255,255,.05)}
+body.dark .sb-btn:hover{background:rgba(255,255,255,.05)}
+
+@media(min-width:901px){
+  .sidebar{width:212px}
+  .sidebar .logo{padding:24px 20px 16px}
+  .sidebar .logo p{display:flex;align-items:baseline}
+  .sidebar nav button{padding:7px 10px}
+  main{padding:40px 52px 72px}
+  main:not([data-tab="kanban"]) > .fade-in{max-width:1140px;margin-left:auto;margin-right:auto}
+}
+@media(max-width:900px){.sb-foot{display:none}}
+@media(max-width:480px){button[title="Add with details"]{display:none}}
+
+/* Type */
+h1{font-size:23px;font-weight:650;letter-spacing:-.03em}
+.page-header{border-bottom:none;padding-bottom:0;margin-bottom:22px}
+.page-header .subtitle,.subtitle{color:var(--text-light)}
+
+/* Surfaces: hairline glass, no resting shadow */
+.card{border-color:var(--border);box-shadow:none;border-radius:12px}
+.card-hover:hover{border-color:var(--border-vis);box-shadow:var(--shadow-md)}
+body.dark .card{background:rgba(255,255,255,.028)}
+
+/* Tags & status: neutral, small */
+.proj-tag{background:rgba(38,35,62,.045);color:var(--text-mid);font-size:10.5px;font-weight:500;padding:2px 8px;letter-spacing:0}
+.proj-tag .pt-sub{color:var(--text-light);margin-left:.3em}
+body.dark .proj-tag{background:rgba(255,255,255,.06)}
+.status-badge{font-size:10.5px;font-weight:500;letter-spacing:0;padding:2px 8px}
+
+/* Row action buttons: ✓ always there, the rest on hover (active toggles stay lit) */
+.action-btns{gap:0;opacity:1!important}
+.ab{background:none;border:none;cursor:pointer;width:24px;height:24px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;line-height:1;color:var(--text-light);font-family:var(--font);transition:opacity .15s,color .12s,background .12s}
+.ab:hover{background:rgba(38,35,62,.06);color:var(--text)}
+.ab-done{font-size:13px;font-weight:700}
+.ab-done:hover{color:var(--green);background:rgba(90,158,126,.12)}
+.ab-done.on{color:var(--green)}
+.ab-prio.on{color:var(--amber)}
+.ab-today.on{color:var(--accent)}
+.ab-del:hover{color:var(--red);background:rgba(217,107,107,.1)}
+.ab-more{font-size:15px}
+body.dark .ab:hover{background:rgba(255,255,255,.07)}
+@media(hover:hover){
+  .ab-host .ab:not(.on):not(.ab-done){opacity:0}
+  .ab-host .ab-done:not(.on){opacity:.5}
+  .ab-host:hover .ab,.ab-host:focus-within .ab{opacity:1}
+  .ab-host input[type=checkbox]:not(:checked){opacity:.35;transition:opacity .15s}
+  .ab-host:hover input[type=checkbox]{opacity:.85}
+  .ab-host span[title="Drag to reorder"]{opacity:0!important}
+  .ab-host:hover span[title="Drag to reorder"]{opacity:.4!important}
+  [data-p] > div > button[onclick*="openAddInProject"],[data-p] > div > button[onclick^="promptSub"],div[onclick^="toggleSubCollapse"] > button{opacity:0!important;transition:opacity .15s}
+  [data-p]:hover > div > button,div[onclick^="toggleSubCollapse"]:hover > button{opacity:1!important}
+}
+input[type=checkbox]{width:13px;height:13px}
+@media(hover:none){.ab-host .ab:not(.on):not(.ab-done):not(.ab-more){display:none}.ab{width:30px;height:30px}}
+
+/* Tables */
+th{font-size:10px;font-weight:600;letter-spacing:.07em;padding:11px 12px;border-bottom:1px solid var(--border)}
+td{padding:9px 12px;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+body.dark thead th{background:#221F38}
+
+/* Actions toolbar: filled chips, no outlines */
+.toolbar .input,.toolbar .select{background:rgba(38,35,62,.04);border-color:transparent;font-size:12.5px;padding:7px 11px;border-radius:9px}
+.toolbar .input:hover,.toolbar .select:hover{background:rgba(38,35,62,.065)}
+.toolbar .btn{border-radius:9px;font-size:12px;padding:7px 12px}
+.toolbar .btn-default{border-color:transparent}
+body.dark .toolbar .input,body.dark .toolbar .select{background:rgba(255,255,255,.05);border-color:transparent}
+.col-menu{position:relative}
+.col-menu summary{list-style:none;cursor:pointer;font-size:12px;color:var(--text-mid);padding:7px 12px;border-radius:9px;background:rgba(38,35,62,.04);user-select:none}
+.col-menu summary::-webkit-details-marker{display:none}
+.col-menu[open] summary{color:var(--accent);background:var(--accent-soft)}
+.col-menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:3px;padding:6px;background:var(--card-solid);border:1px solid var(--border-vis);border-radius:12px;box-shadow:var(--shadow-lg);min-width:130px}
+.col-menu-pop button{width:100%;text-align:left}
+body.dark .col-menu summary{background:rgba(255,255,255,.05)}
+
+/* Today */
+.od-chip{background:transparent!important;border-color:rgba(217,107,107,.28)!important}
+.salah{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:4px 0 20px;font-size:11.5px;color:var(--text-light);font-variant-numeric:tabular-nums}
+.salah-l{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-right:8px}
+.salah-p{padding:3px 10px;border-radius:20px;display:inline-flex;gap:5px;align-items:baseline}
+.salah-p b{font-weight:500;color:var(--text-mid)}
+.salah-p.past{opacity:.45}
+.salah-p.next{background:var(--accent-soft);color:var(--accent)}
+.salah-p.next b{color:var(--accent);font-weight:600}
+.salah-rem{margin-left:8px;color:var(--accent);font-size:11px}
+.salah-x{margin-left:auto;background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-light);opacity:0;font-family:var(--font);transition:opacity .15s}
+.salah:hover .salah-x{opacity:.7}
+
+/* Inbox */
+.ib-miss{font-size:10px;color:var(--text-light)}
+.ib-miss::before{content:'\00b7  '}
+.ib-tri .select,.ib-tri .input{background:rgba(38,35,62,.04);border-color:transparent!important;border-radius:8px}
+body.dark .ib-tri .select,body.dark .ib-tri .input{background:rgba(255,255,255,.05)}
+@media(hover:hover){.ib-tri{opacity:.55;transition:opacity .15s}.card:hover .ib-tri,.ib-tri:focus-within{opacity:1}}
+
+/* Kanban */
+.kanban-col{background:rgba(38,35,62,.022);border-color:transparent}
+.kanban-card{box-shadow:none;border-color:var(--border)}
+.kanban-card:hover{transform:none;box-shadow:var(--shadow-md)}
+.kb-age{background:none!important;padding:0 2px;font-weight:500}
+.kb-age.warn{color:var(--amber)}
+.kb-age.late{color:var(--red)}
+
+/* Self Map */
+.sm-pillar{border-color:var(--border)}
+.sm-pillar-head{padding:14px 18px}
+
+main .select{max-width:260px}
+
+/* Dialogs */
+.ui-dlg .modal{box-shadow:0 18px 50px rgba(38,35,62,.14)}
 </style>
 </head>
 <body>
@@ -428,26 +580,28 @@ tbody tr:hover{background:var(--accent-soft)}
 <div class="sidebar">
   <div class="logo">
     <h2>Action Tracker</h2>
-    <p id="action-count">149 actions</p>
-    <p style="font-size:8px;color:#4A7BF7;opacity:.6;margin-top:1px;font-family:var(--mono)">v8.7</p>
+    <p><span id="action-count">0 actions</span><span class="ver">v9.1</span></p>
   </div>
   <nav id="nav"></nav>
-  <div style="padding:6px 12px;border-top:1px solid rgba(255,255,255,.06)">
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px;width:100%" onclick="state.dark=!state.dark;document.body.classList.toggle('dark');localStorage.setItem('at-dark',state.dark);applyTheme()">&#9681; Dark mode</button>
-  </div>
-  <div class="sync-bar">
-    <div id="sync-indicator" class="sync-status" style="cursor:pointer" title="Click to sync now, or to reconnect Google when the sign-in has expired" onclick="syncIndicatorClick()"><div class="dot local" id="sync-dot"></div><span id="sync-label">Local</span></div>
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="forceSyncFromDrive()">Pull</button>
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="forceSyncToDrive()">Push</button>
-  </div>
-  <div class="sync-bar" style="padding:4px 12px">
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="exportJSON()">JSON</button>
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="exportMD()">Report</button>
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="toggleDark()" title="Toggle dark mode (D)">&#9681;</button>
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="document.getElementById('import-file').click()" title="Import JSON data file">JSON Import</button>
-    <input type="file" id="import-file" accept=".json" hidden onchange="importJSON(event)">
-    <button class="btn btn-ghost" style="font-size:10px;padding:4px 8px" onclick="document.getElementById('merge-file').click()" title="Add actions from a JSON file without removing anything">Merge JSON</button>
-    <input type="file" id="merge-file" accept=".json" hidden onchange="mergeJSON(event)">
+  <div class="sb-foot">
+    <div class="sb-row">
+      <div id="sync-indicator" class="sync-status" style="cursor:pointer" title="Click to sync now, or to reconnect Google when the sign-in has expired" onclick="syncIndicatorClick()"><div class="dot local" id="sync-dot"></div><span id="sync-label">Local</span></div>
+      <span style="flex:1"></span>
+      <button class="sb-btn" onclick="forceSyncFromDrive()" title="Pull the latest copy from Google Drive">Pull</button>
+      <button class="sb-btn" onclick="forceSyncToDrive()" title="Push this device to Google Drive">Push</button>
+    </div>
+    <div class="sb-row">
+      <button class="sb-btn" onclick="toggleDark()" title="Toggle dark mode (D)">&#9681; <span id="sb-theme-label">Dark</span></button>
+      <span style="flex:1"></span>
+      <button class="sb-btn" onclick="exportMD()" title="Download a Markdown report">Report</button>
+    </div>
+    <div class="sb-row">
+      <button class="sb-btn" onclick="exportJSON()" title="Download a JSON backup">Export</button>
+      <button class="sb-btn" onclick="document.getElementById('import-file').click()" title="Restore from a JSON backup">Import</button>
+      <button class="sb-btn" onclick="document.getElementById('merge-file').click()" title="Add actions from a JSON file without removing anything">Merge</button>
+      <input type="file" id="merge-file" accept=".json" hidden onchange="mergeJSON(event)">
+      <input type="file" id="import-file" accept=".json" hidden onchange="importJSON(event)">
+    </div>
   </div>
 </div>
 <main id="main"></main>
@@ -459,8 +613,8 @@ tbody tr:hover{background:var(--accent-soft)}
 // ═══════════════════════════════════════
 // *** REPLACE THESE WITH YOUR OWN VALUES ***
 // See setup guide at the bottom of this file
-const APP_VERSION = 'v8.7';
-console.log('%c Action Tracker ' + APP_VERSION, 'background:#4A7BF7;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
+const APP_VERSION = 'v9.1';
+console.log('%c Action Tracker ' + APP_VERSION, 'background:#6E66C8;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
 const ICON={
@@ -537,7 +691,7 @@ async function handleGoogleSignIn() {
         gdriveWanted = true;
         document.getElementById('auth-overlay').style.display = 'none';
         updateSyncStatus('cloud', 'Google Drive');
-        state.dark = localStorage.getItem('at-dark')==='true';
+        state.dark = ['1','true'].includes(localStorage.getItem('at-dark'));
         if(state.dark) document.body.classList.add('dark');
         loadState();            // local data + UI prefs (collapse states, view, columns)
         await findOrCreateDriveFile();
@@ -559,7 +713,7 @@ function skipAuth() {
   document.getElementById('auth-overlay').style.display = 'none';
   gdriveEnabled = false;
   updateSyncStatus('local', 'Local only');
-  state.dark = localStorage.getItem('at-dark')==='true';
+  state.dark = ['1','true'].includes(localStorage.getItem('at-dark'));
   if(state.dark) document.body.classList.add('dark');
   loadState(); applyTheme(); render();
   setTimeout(showLaunch, 500);
@@ -687,21 +841,22 @@ async function forceSyncFromDrive() {
 // DATA & STATE
 // ═══════════════════════════════════════
 const STATUSES = ["Open","In progress","Waiting","Done","Blocked","Cancelled","Carry-over"];
-function stColors(){const d=document.body.classList.contains('dark');return{Open:{bg:d?'rgba(212,160,74,.16)':'rgba(212,160,74,.13)',fg:d?'#DCAF62':'#8A6420'},"In progress":{bg:d?'rgba(91,141,239,.16)':'rgba(91,141,239,.11)',fg:d?'#7BA2F0':'#3D62B8'},Waiting:{bg:d?'rgba(91,168,160,.17)':'rgba(91,168,160,.14)',fg:d?'#7CC4BD':'#2F7A74'},Done:{bg:d?'rgba(90,158,126,.16)':'rgba(90,158,126,.12)',fg:d?'#6BAF8E':'#3E7A5E'},Blocked:{bg:d?'rgba(217,107,107,.15)':'rgba(217,107,107,.1)',fg:d?'#DE8080':'#A84848'},Cancelled:{bg:d?'rgba(255,255,255,.05)':'rgba(38,35,62,.05)',fg:d?'#6A6580':'#8B8798'},"Carry-over":{bg:d?'rgba(138,130,220,.16)':'rgba(110,102,200,.11)',fg:d?'#A29AE0':'#5B53B8'}};}
+function stColors(){const d=document.body.classList.contains('dark');return{Open:{bg:'transparent',fg:'var(--text-light)'},"In progress":{bg:d?'rgba(91,141,239,.16)':'rgba(91,141,239,.11)',fg:d?'#7BA2F0':'#3D62B8'},Waiting:{bg:d?'rgba(91,168,160,.17)':'rgba(91,168,160,.14)',fg:d?'#7CC4BD':'#2F7A74'},Done:{bg:d?'rgba(90,158,126,.16)':'rgba(90,158,126,.12)',fg:d?'#6BAF8E':'#3E7A5E'},Blocked:{bg:d?'rgba(217,107,107,.15)':'rgba(217,107,107,.1)',fg:d?'#DE8080':'#A84848'},Cancelled:{bg:d?'rgba(255,255,255,.05)':'rgba(38,35,62,.05)',fg:d?'#6A6580':'#8B8798'},"Carry-over":{bg:d?'rgba(138,130,220,.16)':'rgba(110,102,200,.11)',fg:d?'#A29AE0':'#5B53B8'}};}
 const ST = stColors();
 const WS_COLORS = new Proxy({}, {get:(t,p)=>{
   if(p in t) return t[p];
   // Generate consistent color from project name hash
   const palette=["#5B8DEF","#9B8ADE","#D4A04A","#C57B98","#CF6F6F","#7B83D4","#5BA8A0","#8891A0","#B8934A","#5A9E7E","#5A94C4","#8B72C4"];
   let hash=0;for(let i=0;i<String(p).length;i++)hash=String(p).charCodeAt(i)+((hash<<5)-hash);
-  return palette[Math.abs(hash)%palette.length];
+  return '#8A86A0'; // v9: monochrome projects — colour is reserved for meaning (overdue, focus, done)
 }});
 
 const SEED_ACTIONS = [];
 const SEED_MEETINGS = []
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const todayISO = () => new Date().toISOString().slice(0, 10);
+function isoDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const todayISO = () => isoDate(new Date());  // v9: local calendar day (was UTC — wrong between 00:00 and 01:00 in Brussels)
 const todayBrussels = () => {try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Brussels'}).format(new Date());}catch(e){return todayISO();}};
 const fmtDate = (d) => { if (!d) return "\u2014"; return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); };
 const isOverdue = (due, st) => { if (!due||st==="Done"||st==="Cancelled") return false; return new Date(due+"T23:59:59")<new Date(); };
@@ -883,6 +1038,15 @@ function toastUndo(msg, undoFn) {
   clearTimeout(window._toastT);
   window._toastT = setTimeout(() => { c.innerHTML = ""; window._undoFn = null; }, 6000);
 }
+function patchQuiet(id, upd) {
+  state.actions = state.actions.map(a => a.id === id ? {...a, ...upd} : a);
+  saveState();
+}
+function closeEditModal(el){
+  const ov = el.closest('.modal-overlay');
+  if(ov) ov.remove();
+  render();
+}
 function patch(id, upd) {
   // Recurring: completing a recurring action rolls it to its next occurrence
   if (upd && upd.status === 'Done') {
@@ -892,7 +1056,7 @@ function patch(id, upd) {
       if (_a.recur === 'daily') nd.setDate(nd.getDate() + 1);
       else if (_a.recur === 'weekly') nd.setDate(nd.getDate() + 7);
       else nd.setMonth(nd.getMonth() + 1);
-      upd = {...upd, status: 'Open', due: nd.toISOString().slice(0, 10), ongoing: false};
+      upd = {...upd, status: 'Open', due: isoDate(nd), ongoing: false};
       if (_a.subtasks) _a.subtasks.forEach(t => t.done = false);
       toast('\u21BB Done \u2014 recurs ' + fmtDate(upd.due));
     }
@@ -973,8 +1137,7 @@ function dueColor(d,st) {
   if(!d||st==="Done"||st==="Cancelled") return "var(--text-light)";
   const diff = (new Date(d+"T23:59:59") - new Date()) / 864e5;
   if(diff < 0) return "var(--danger)";
-  if(diff < 2) return "#DC6B09";
-  if(diff < 7) return "#B45309";
+  if(diff < 1) return "var(--accent)";
   return "var(--text-mid)";
 }
 function esc(s) { return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -1006,7 +1169,7 @@ function inboxRule(a){
   return !a.due||!a.measurable;
 }
 function daysSince(iso){if(!iso)return null;return Math.round((new Date(todayISO()+'T12:00:00')-new Date(String(iso).slice(0,10)+'T12:00:00'))/864e5);}
-function addDaysISO(iso,n){const d=new Date(String(iso).slice(0,10)+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function addDaysISO(iso,n){const d=new Date(String(iso).slice(0,10)+'T12:00:00');d.setDate(d.getDate()+n);return isoDate(d);}
 
 // ═══════════════════════════════════════
 // SYNC: change stamps, deletion markers, merge of two copies
@@ -1205,7 +1368,7 @@ function renderTodayAttention(){
     h+=`</div>`;
   }
   if(starred.length){
-    h+=`<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:#B478C8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">\u2605 Starred (${starred.length})</div>`;
+    h+=`<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:var(--amber);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">\u2726 Priority (${starred.length})</div>`;
     starred.forEach(a=>{h+=`<div class="card card-hover" onclick="openEdit('${a.id}')" style="padding:8px 14px;margin-bottom:5px;cursor:pointer;display:flex;gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:12.5px">${esc(a.action)}${refChip(a)}</span>${projTag(a.project)}${a.due?`<span style="font-size:10.5px;color:var(--text-mid)">${fmtDate(a.due)}</span>`:''}<div onclick="event.stopPropagation()">${actionBtns(a)}</div></div>`;});
     h+=`</div>`;
   }
@@ -1217,6 +1380,42 @@ function renderTodayAttention(){
   return h;
 }
 
+// v9: glass dialogs — replace native prompt()/confirm() everywhere
+function uiDialog({title,msg='',input=null,inputs=null,okText='OK',danger=false}){
+  return new Promise(res=>{
+    const fl=inputs||(input?[input]:[]);
+    const ov=document.createElement('div'); ov.className='modal-overlay ui-dlg';
+    ov.innerHTML=`<div class="modal" style="max-width:380px;padding:22px 22px 18px">
+      <h3 style="font-size:15px;font-weight:650;letter-spacing:-.01em;margin-bottom:${msg?6:4}px">${esc(title)}</h3>
+      ${msg?`<p style="font-size:12.5px;color:var(--text-mid);line-height:1.55">${esc(msg)}</p>`:''}
+      ${fl.map((f,i)=>`${f.label?`<label style="display:block;font-size:10.5px;font-weight:600;color:var(--text-mid);margin-top:12px">${esc(f.label)}</label>`:''}<input class="input ui-dlg-in" type="${f.type||'text'}" placeholder="${esc(f.placeholder||'')}" value="${esc(f.value==null?'':String(f.value))}"${f.min!=null?` min="${f.min}"`:''}${f.max!=null?` max="${f.max}"`:''} style="width:100%;margin-top:${f.label?4:10}px">`).join('')}
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn btn-default" data-x>Cancel</button><button class="btn ${danger?'btn-danger':'btn-primary'}" data-ok>${esc(okText)}</button></div></div>`;
+    const cancelVal=fl.length?null:false;
+    const val=()=>{const ins=[...ov.querySelectorAll('.ui-dlg-in')];return inputs?ins.map(x=>x.value):(input?ins[0].value:true);};
+    const done=v=>{ov.remove();document.removeEventListener('keydown',kd,true);res(v);};
+    const kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(cancelVal);}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done(val());}};
+    ov.addEventListener('click',e=>{if(e.target===ov)done(cancelVal);});
+    ov.querySelector('[data-x]').onclick=()=>done(cancelVal);
+    ov.querySelector('[data-ok]').onclick=()=>done(val());
+    document.addEventListener('keydown',kd,true);
+    document.body.appendChild(ov);
+    setTimeout(()=>{const f=ov.querySelector('.ui-dlg-in');if(f){f.focus();f.select&&f.select();}else ov.querySelector('[data-ok]').focus();},30);
+  });
+}
+function uiConfirm(msg,o={}){return uiDialog({title:o.title||'Are you sure?',msg,okText:o.ok||'Confirm',danger:!!o.danger});}
+function uiPrompt(title,value='',o={}){return uiDialog({title,msg:o.msg||'',input:{value,placeholder:o.placeholder||'',type:o.type||'text'},okText:o.ok||'Save'});}
+// Create a project from a project <select> (inbox row or edit modal)
+function newProjectFor(id, sel, inModal){
+  const prev=(state.actions.find(a=>a.id===id)||{}).project||'';
+  uiPrompt('New project','',{placeholder:'Project name',ok:'Create'}).then(n=>{
+    if(!n||!n.trim()){ if(sel) sel.value=prev; return; }
+    const name=n.trim();
+    if(!state.subProjects[name]) state.subProjects[name]=[];
+    if(inModal){ patchQuiet(id,{project:name,subproject:''}); const ov=sel&&sel.closest('.modal-overlay'); if(ov) ov.remove(); openEdit(id); render(); }
+    else patch(id,{project:name,subproject:''});
+    toast('Project created: '+name);
+  });
+}
 function statusBadge(st, id) {
   const sc=stColors(); const s=sc[st]||{bg:"rgba(0,0,0,.04)",fg:"var(--text-mid)"};
   if(!id) return `<span class="status-badge" style="background:${s.bg};color:${s.fg}">${st}</span>`;
@@ -1228,12 +1427,69 @@ function cycleStatus(id){
   const i=cyc.indexOf(a.status);
   patch(id,{status:cyc[(i+1)%cyc.length] || 'Open'});
 }
-function projTag(p,sub) { const c=WS_COLORS[p]||"#94A3B8"; return `<span class="proj-tag" style="background:${c}18;color:${c}">${esc(p)}${sub?` <span style="opacity:.6">/ ${esc(subLabel(sub))}</span>`:""}</span>`; }
+function projTag(p,sub) { if(!p) return ''; return `<span class="proj-tag">${esc(p)}${sub?`<span class="pt-sub"> / ${esc(subLabel(sub))}</span>`:""}</span>`; }
+
+function actionMenu(event, id){
+  event.stopPropagation(); event.preventDefault();
+  document.querySelectorAll('.act-menu').forEach(p=>p.remove());
+  const a=state.actions.find(x=>x.id===id); if(!a) return;
+  const r=(event.currentTarget||event.target).getBoundingClientRect();
+  const m=document.createElement('div'); m.className='act-menu';
+  m.style.cssText='position:fixed;z-index:2100;background:var(--card-solid);border:1px solid var(--border-vis);border-radius:12px;box-shadow:var(--shadow-lg);padding:5px;min-width:196px;max-height:60vh;overflow:auto;font-family:var(--font);left:'+Math.min(r.left-150,window.innerWidth-215)+'px;top:'+Math.min(r.bottom+6,window.innerHeight-320)+'px';
+  const sep=t=>{const d=document.createElement('div');d.style.cssText='font-size:9px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;padding:7px 10px 3px';d.textContent=t;m.appendChild(d);};
+  const row=(label,fn,danger)=>{const b=document.createElement('button');
+    b.style.cssText='display:block;width:100%;text-align:left;padding:6px 10px;border:none;background:none;cursor:pointer;font-size:12px;font-family:var(--font);border-radius:7px;color:'+(danger?'var(--red)':'var(--text)');
+    b.textContent=label; b.onmouseover=()=>b.style.background='var(--accent-soft)'; b.onmouseout=()=>b.style.background='none';
+    b.onclick=()=>{m.remove();fn();}; m.appendChild(b);};
+  const chips=(items)=>{const w=document.createElement('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:4px;padding:3px 10px 6px';
+    items.forEach(([l,f,on])=>{const b=document.createElement('button');
+      b.textContent=l; b.style.cssText='padding:3px 9px;border-radius:20px;font-size:10px;cursor:pointer;font-family:var(--font);border:1px solid '+(on?'var(--accent)':'var(--border-vis)')+';background:'+(on?'var(--accent-soft)':'none')+';color:'+(on?'var(--accent)':'var(--text-mid)');
+      b.onclick=()=>{m.remove();f();}; w.appendChild(b);});
+    m.appendChild(w);};
+
+  const d=new Date(), tmr=new Date(d); tmr.setDate(tmr.getDate()+1);
+  const mon=new Date(d); mon.setDate(mon.getDate()+((8-mon.getDay())%7||7));
+  sep('Due');
+  chips([['Today',()=>patch(id,{due:todayISO(),ongoing:false}),a.due===todayISO()],
+         ['Tomorrow',()=>patch(id,{due:isoDate(tmr),ongoing:false})],
+         ['Mon',()=>patch(id,{due:isoDate(mon),ongoing:false})],
+         ['+1w',()=>{const n=new Date((a.due||todayISO())+'T12:00:00');n.setDate(n.getDate()+7);patch(id,{due:isoDate(n),ongoing:false});}],
+         ['\u221E none',()=>patch(id,{due:'',ongoing:true}),!!a.ongoing]]);
+  sep('Status');
+  chips(STATUSES.slice(0,5).map(s=>[s==='In progress'?'Doing':s,()=>patch(id,{status:s}),a.status===s]));
+  sep('');
+  row('\u25C9 '+(a.todayFocus?'Remove from Today':'Add to Today'),()=>patch(id,{todayFocus:!a.todayFocus}));
+  row('\u2726 '+(a.priority?'Clear priority':'Set priority'),()=>patch(id,{priority:!a.priority}));
+  row('\u29C9 Duplicate',()=>{const {id:_i,...rest}=a;addAction({...rest,status:'Open',subtasks:(a.subtasks||[]).map(t=>({...t,id:uid(),done:false}))});});
+  row('\u2398 Copy text',()=>{navigator.clipboard.writeText(a.action+(a.owner?' \u2014 '+a.owner:'')+(a.due?' (due '+fmtDate(a.due)+')':'')).then(()=>toast('Copied'));});
+  row('\u270E Edit\u2026',()=>openEdit(id));
+  sep('');
+  row('\u2715 Archive',()=>archiveAction(id));
+  row('\u232B Delete',()=>deleteActionForever(id),true);
+  document.body.appendChild(m);
+  const mr=m.getBoundingClientRect();
+  if(mr.right>window.innerWidth-8) m.style.left=Math.max(8,window.innerWidth-mr.width-8)+'px';
+  if(mr.bottom>window.innerHeight-8) m.style.top=Math.max(8,window.innerHeight-mr.height-8)+'px';
+  setTimeout(()=>{const cl=e=>{if(!m.contains(e.target)){m.remove();document.removeEventListener('click',cl);}};document.addEventListener('click',cl);},50);
+}
+
 function actionBtns(a) {
-  return `<div class="action-btns"><button class="toggle-btn ${a.status==='Done'?'on-done':'off'}" onclick="event.stopPropagation();patch('${a.id}',{status:'${a.status==='Done'?'Open':'Done'}'})" title="${a.status==='Done'?'Reopen':'Mark done'}">\u2713</button><button class="toggle-btn off" onclick="event.stopPropagation();archiveAction('${a.id}')" title="Archive" style="font-size:9px;opacity:.2;transition:opacity .1s" onmouseover="this.style.opacity=.75" onmouseout="this.style.opacity=.2">\u2715</button><button class="toggle-btn off" onclick="event.stopPropagation();deleteActionForever('${a.id}')" title="Delete" style="font-size:11px;opacity:.2;transition:all .1s" onmouseover="this.style.opacity=.85;this.style.color='var(--red)'" onmouseout="this.style.opacity=.2;this.style.color=''">\u232B</button>
-    <button class="toggle-btn ${a.priority?'on-prio':'off'}" onclick="event.stopPropagation();patch('${a.id}',{priority:${!a.priority}})" title="Priority">\u2605</button>
-    <button class="toggle-btn ${a.todayFocus?'on-today':'off'}" onclick="event.stopPropagation();patch('${a.id}',{todayFocus:${!a.todayFocus}})" title="Today focus">\u25C9</button>
-  </div>`;
+  const done=a.status==='Done';
+  return `<div class="action-btns">`+
+    `<button class="ab ab-done${done?' on':''}" onclick="event.stopPropagation();patch('${a.id}',{status:'${done?'Open':'Done'}'})" title="${done?'Reopen':'Mark done'}">✓</button>`+
+    `<button class="ab ab-prio${a.priority?' on':''}" onclick="event.stopPropagation();patch('${a.id}',{priority:${!a.priority}})" title="${a.priority?'Clear priority':'Set priority'}">✦</button>`+
+    `<button class="ab ab-today${a.todayFocus?' on':''}" onclick="event.stopPropagation();patch('${a.id}',{todayFocus:${!a.todayFocus}})" title="${a.todayFocus?'Remove from Today':'Add to Today'}">◉</button>`+
+    `<button class="ab ab-arch" onclick="event.stopPropagation();archiveAction('${a.id}')" title="Archive">✕</button>`+
+    `<button class="ab ab-del" onclick="event.stopPropagation();deleteActionForever('${a.id}')" title="Delete">⌫</button>`+
+    `<button class="ab ab-more" onclick="actionMenu(event,'${a.id}')" title="More: due date, status, duplicate…">⋯</button>`+
+  `</div>`;
+}
+// v9: a row that owns action buttons becomes a hover host, so secondary buttons appear on hover only
+function markHosts(root){
+  root.querySelectorAll('.action-btns').forEach(el=>{
+    const host=el.parentElement&&el.parentElement.closest('tr,.card,.kanban-card,[onclick*="openEdit"]');
+    if(host) host.classList.add('ab-host');
+  });
 }
 
 // ═══════════════════════════════════════
@@ -1253,7 +1509,7 @@ function getStats() {
   return { total:a.length, done, open, prog, overdue, prio, inbox, today, xp, level, xpInLevel:xp%100 };
 }
 function getProjects() {
-  const all = [...new Set(state.actions.map(a=>a.project))].filter(Boolean);
+  const all = [...new Set([...state.actions.map(a=>a.project), ...Object.keys(state.subProjects||{})])].filter(Boolean);  // v9: empty projects exist too
   const defOrd=[];  // Order from user preferences
   return all.sort((a,b)=>{
     const oa=state.projOrder.indexOf(a),ob=state.projOrder.indexOf(b);
@@ -1268,12 +1524,12 @@ function getOwners() {
 function getSubs(p){return[...new Set([...(state.subProjects[p]||[]),...state.actions.filter(a=>a.project===p&&a.subproject).map(a=>a.subproject)])].sort();}
 function addSub(proj,name,parent){if(!name||!name.trim())return;const full=parent?(parent+" / "+name.trim()):name.trim();if(!state.subProjects[proj])state.subProjects[proj]=[];if(state.subProjects[proj].includes(full)){toast("Already exists");return;}state.subProjects[proj].push(full);saveState();render();toast("Created: "+full);}
 function deleteSub(proj,sub){
-  var items=state.actions.filter(function(a){return a.project===proj&&a.subproject===sub;});
+  var inSub=function(x){return !!x&&(x===sub||x.indexOf(sub+' / ')===0);};var items=state.actions.filter(function(a){return a.project===proj&&inSub(a.subproject);});var kids=(state.subProjects[proj]||[]).filter(function(x){return x!==sub&&inSub(x);}).length;
   var cnt=items.length;
   var m=document.createElement('div');m.className='modal-overlay';m.onclick=function(e){if(e.target===m)m.remove();};
   var body='<div class="modal" style="max-width:380px">';
   body+='<h3 style="font-size:15px;font-weight:600;margin-bottom:8px">Remove: '+esc(subLabel(sub))+'</h3>';
-  body+='<p style="font-size:12px;color:var(--text-mid);margin-bottom:14px">'+cnt+' actions in this sub-project.</p>';
+  body+='<p style="font-size:12px;color:var(--text-mid);margin-bottom:14px">'+cnt+' action'+(cnt===1?'':'s')+(kids?' here and in '+kids+' nested sub-project'+(kids===1?'':'s'):' in this sub-project')+'.</p>';
   body+='<div style="display:flex;flex-direction:column;gap:6px">';
   body+='<button class="btn btn-default" style="text-align:left;padding:10px 14px" id="ds-unassign"><b>Unassign actions</b><br><span style="font-size:10px;color:var(--text-light)">Keep actions, remove label</span></button>';
   body+='<button class="btn btn-danger" style="text-align:left;padding:10px 14px" id="ds-archive"><b>Archive all</b><br><span style="font-size:10px;opacity:.8">Move to archive</span></button>';
@@ -1282,14 +1538,14 @@ function deleteSub(proj,sub){
   m.innerHTML=body;
   document.body.appendChild(m);
   document.getElementById('ds-unassign').onclick=function(){
-    state.actions.forEach(function(a){if(a.project===proj&&a.subproject===sub)a.subproject='';});
-    var s=state.subProjects[proj]||[];state.subProjects[proj]=s.filter(function(x){return x!==sub;});
+    state.actions.forEach(function(a){if(a.project===proj&&inSub(a.subproject))a.subproject='';});
+    var s=state.subProjects[proj]||[];state.subProjects[proj]=s.filter(function(x){return !inSub(x);});
     saveState();m.remove();render();toast('Actions unassigned');
   };
   document.getElementById('ds-archive').onclick=function(){
-    state.actions.filter(function(a){return a.project===proj&&a.subproject===sub;}).forEach(function(a){state.archived.push(Object.assign({},a,{archivedAt:todayISO()}));});
-    state.actions=state.actions.filter(function(a){return !(a.project===proj&&a.subproject===sub);});
-    var s=state.subProjects[proj]||[];state.subProjects[proj]=s.filter(function(x){return x!==sub;});
+    state.actions.filter(function(a){return a.project===proj&&inSub(a.subproject);}).forEach(function(a){state.archived.push(Object.assign({},a,{archivedAt:todayISO()}));});
+    state.actions=state.actions.filter(function(a){return !(a.project===proj&&inSub(a.subproject));});
+    var s=state.subProjects[proj]||[];state.subProjects[proj]=s.filter(function(x){return !inSub(x);});
     saveState();m.remove();render();toast(cnt+' archived');
   };
 }
@@ -1436,7 +1692,7 @@ function reorderProj(targetP){
   order.splice(fi,1);order.splice(ti,0,state.dragProj);
   state.projOrder=order;state.dragProj=null;saveState();render();toast("Reordered");
 }
-function createProject(){const n=prompt("New project name:");if(!n||!n.trim())return;const name=n.trim();if(getProjects().includes(name)){toast("Already exists");return;}addAction({action:"(placeholder — delete after adding real actions)",owner:"Me",project:name,status:"Open"});toast("Project created: "+name);}
+function createProject(){uiPrompt('New project','',{placeholder:'Project name',ok:'Create'}).then(n=>{if(!n||!n.trim())return;const name=n.trim();if(getProjects().includes(name)){toast('Already exists');return;}if(!state.subProjects[name])state.subProjects[name]=[];state.projCollapsed[name]=false;saveState();render();toast('Project created: '+name);});}
 function deleteProject(p){
   const activeCnt=state.actions.filter(a=>a.project===p).length;
   const archivedCnt=state.archived.filter(a=>a.project===p).length;
@@ -1459,7 +1715,7 @@ function deleteProject(p){
       <p style="font-size:12px;color:var(--text-mid);margin-bottom:14px">No active actions remain.${archivedCnt>0?' '+archivedCnt+' archived action'+(archivedCnt===1?'':'s')+' will keep the project label.':''}</p>
       <div style="display:flex;flex-direction:column;gap:6px">
         <button class="btn btn-danger" style="text-align:left;padding:10px 14px" onclick="delete state.subProjects['${esc(p)}'];saveState();this.closest('.modal-overlay').remove();render();toast('Project deleted')"><b>Delete project</b><br><span style="font-size:10px;opacity:.8">Removes project from list. Archived actions are preserved.</span></button>
-        ${archivedCnt>0?`<button class="btn btn-danger" style="text-align:left;padding:10px 14px" onclick="if(!confirm('Permanently delete project and ${archivedCnt} archived action${archivedCnt===1?'':'s'}? This CANNOT be undone.'))return;state.archived=state.archived.filter(a=>a.project!=='${esc(p)}');delete state.subProjects['${esc(p)}'];saveState();this.closest('.modal-overlay').remove();render();toast('Deleted permanently')"><b>Delete project + ${archivedCnt} archived action${archivedCnt===1?'':'s'} forever</b><br><span style="font-size:10px;opacity:.8">Wipes all traces. Cannot be undone.</span></button>`:''}
+        ${archivedCnt>0?`<button class="btn btn-danger" style="text-align:left;padding:10px 14px" onclick="var _el=this;uiConfirm('Permanently delete project and ${archivedCnt} archived action${archivedCnt===1?'':'s'}? This CANNOT be undone.',{danger:true,ok:'Delete'}).then(function(ok){if(!ok)return;state.archived=state.archived.filter(a=>a.project!=='${esc(p)}');delete state.subProjects['${esc(p)}'];saveState();_el.closest('.modal-overlay').remove();render();toast('Deleted permanently')})"><b>Delete project + ${archivedCnt} archived action${archivedCnt===1?'':'s'} forever</b><br><span style="font-size:10px;opacity:.8">Wipes all traces. Cannot be undone.</span></button>`:''}
         <button class="btn btn-ghost" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
       </div></div>`;
   }
@@ -1489,10 +1745,10 @@ function openAddInProject(proj, sub){
   m.innerHTML=`<div class="modal">
     <h3 style="font-size:15px;font-weight:700;margin-bottom:12px">Add action \u00b7 ${esc(proj)}${sub?` / ${esc(subLabel(sub))}`:''}</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578;grid-column:1/-1">Action <input class="input" id="pa-act" style="width:100%;margin-top:2px"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Owner <input class="input" id="pa-own" style="width:100%;margin-top:2px" value="Me"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Due <span style="font-weight:400;color:var(--text-light)">(optional)</span><input type="date" class="input" id="pa-due" style="width:100%;margin-top:2px"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578;grid-column:1/-1">Sub-project <select class="select" id="pa-sub" style="width:100%;margin-top:2px" onfocus="this._prevVal='${esc(sub||'')}'" onchange="if(this.value==='__new__'){var S=this;newSubInline(S,'${esc(proj)}',function(n){var o=document.createElement('option');o.value=n;o.textContent=n;S.insertBefore(o,S.lastElementChild);S.style.display='';S.value=n;S.parentElement.querySelector('div').remove();});}">
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid);grid-column:1/-1">Action <input class="input" id="pa-act" style="width:100%;margin-top:2px"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Owner <input class="input" id="pa-own" style="width:100%;margin-top:2px" value="Me"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Due <span style="font-weight:400;color:var(--text-light)">(optional)</span><input type="date" class="input" id="pa-due" style="width:100%;margin-top:2px"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid);grid-column:1/-1">Sub-project <select class="select" id="pa-sub" style="width:100%;margin-top:2px" onfocus="this._prevVal='${esc(sub||'')}'" onchange="if(this.value==='__new__'){var S=this;newSubInline(S,'${esc(proj)}',function(n){var o=document.createElement('option');o.value=n;o.textContent=n;S.insertBefore(o,S.lastElementChild);S.style.display='';S.value=n;S.parentElement.querySelector('div').remove();});}">
         <option value="">(none)</option>
         ${subs.map(s=>`<option value="${esc(s)}" ${s===sub?'selected':''}>${"\u00A0".repeat(subDepth(s)*2)+subLabel(s)}</option>`).join("")}
         <option value="__new__">+ New sub-project\u2026</option>
@@ -2078,34 +2334,31 @@ function habitToggle(habitId, date){
   render();
 }
 function habitAdd(){
-  const name=prompt('Habit name?');
-  if(!name||!name.trim()) return;
-  const goal=parseInt(prompt('Weekly goal (1-7 times per week)?','5'))||5;
-  smInit();
-  state.diary.habitsList.push({
-    id:'h_'+Math.random().toString(36).slice(2,9),
-    name:name.trim(),
-    weeklyGoal:Math.min(7,Math.max(1,goal)),
-    createdAt:todayISO(),
-    color:'#5A9E7E'
+  uiDialog({title:'New habit',inputs:[{label:'Name',placeholder:'e.g. Read 20 minutes'},{label:'Times per week',type:'number',value:5,min:1,max:7}],okText:'Add habit'}).then(v=>{
+    if(!v||!v[0].trim()) return;
+    const goal=parseInt(v[1])||5;
+    smInit();
+    state.diary.habitsList.push({id:'h_'+Math.random().toString(36).slice(2,9),name:v[0].trim(),weeklyGoal:Math.min(7,Math.max(1,goal)),createdAt:todayISO(),color:'#5A9E7E'});
+    saveState();render();
   });
-  saveState();render();
 }
 function habitEdit(habitId){
   const h=state.diary.habitsList.find(x=>x.id===habitId);
   if(!h) return;
-  const name=prompt('Habit name:',h.name);
-  if(name===null) return;
-  const goal=parseInt(prompt('Weekly goal (1-7):',h.weeklyGoal))||h.weeklyGoal;
-  h.name=name.trim()||h.name;
-  h.weeklyGoal=Math.min(7,Math.max(1,goal));
-  saveState();render();
+  uiDialog({title:'Edit habit',inputs:[{label:'Name',value:h.name},{label:'Times per week',type:'number',value:h.weeklyGoal,min:1,max:7}],okText:'Save'}).then(v=>{
+    if(!v) return;
+    h.name=v[0].trim()||h.name;
+    h.weeklyGoal=Math.min(7,Math.max(1,parseInt(v[1])||h.weeklyGoal));
+    saveState();render();
+  });
 }
 function habitDelete(habitId){
-  if(!confirm('Delete this habit and all its log entries?')) return;
-  state.diary.habitsList=state.diary.habitsList.filter(x=>x.id!==habitId);
-  delete state.diary.habitLog[habitId];
-  saveState();render();
+  uiConfirm('This removes the habit and all of its log entries.',{title:'Delete habit?',danger:true,ok:'Delete'}).then(ok=>{
+    if(!ok) return;
+    state.diary.habitsList=state.diary.habitsList.filter(x=>x.id!==habitId);
+    delete state.diary.habitLog[habitId];
+    saveState();render();
+  });
 }
 function weightLog(){
   const inp=document.getElementById('weight-input');
@@ -2141,7 +2394,7 @@ function renderReflect(){
     let streak=0;
     let d=new Date(today+'T12:00:00');
     for(let i=0;i<365;i++){
-      const ds=d.toISOString().slice(0,10);
+      const ds=isoDate(d);
       if(hl[ds]==='done'){streak++;}
       else if(hl[ds]==='skip'){/* skip-day doesn't break streak */}
       else if(i===0){/* today not yet logged is OK */}
@@ -2155,7 +2408,7 @@ function renderReflect(){
   const last7=[];
   for(let i=6;i>=0;i--){
     const d=new Date(todayObj);d.setDate(d.getDate()-i);
-    last7.push(d.toISOString().slice(0,10));
+    last7.push(isoDate(d));
   }
   
   let h=`<div class="fade-in">
@@ -2221,7 +2474,7 @@ function renderReflect(){
   const monthDays=[];
   for(let i=1;i<=daysInMonth;i++){
     const d=new Date(year,month-1,i);
-    monthDays.push({day:i,iso:d.toISOString().slice(0,10),dow:d.getDay()});
+    monthDays.push({day:i,iso:isoDate(d),dow:d.getDay()});
   }
   
   function shiftMonth(delta){
@@ -2272,8 +2525,8 @@ function renderReflect(){
     const monthlyGoal=Math.round(habit.weeklyGoal*daysInMonth/7);
     const remainingDays=monthDays.filter(({iso})=>iso>today).length;
     const verdict = monthDone>=monthlyGoal ? 'Yes' : (monthDone+remainingDays<monthlyGoal ? 'No' : '\u2026');
-    const verdictBg=verdict==='Yes'?'#EAF3DE':verdict==='No'?'#FCEBEB':'#FAEEDA';
-    const verdictColor=verdict==='Yes'?'#3B6D11':verdict==='No'?'#A32D2D':'#854F0B';
+    const verdictBg=verdict==='Yes'?'rgba(90,158,126,.14)':verdict==='No'?'rgba(217,107,107,.1)':'rgba(212,160,74,.12)';
+    const verdictColor=verdict==='Yes'?'var(--green)':verdict==='No'?'var(--red)':'var(--amber)';
     
     h+=`<tr>
       <td style="padding:6px 8px;font-weight:600;font-size:11.5px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;left:0;z-index:1;display:flex;align-items:center;gap:6px">
@@ -2288,12 +2541,12 @@ function renderReflect(){
       const isToday=iso===today;
       const est=effStatus(habit,iso);
       let bg='transparent',content='';
-      if(est==='done'){bg='#5A9E7E';}
-      else if(est==='missed'){bg='#CF6F6F';}
-      else if(est==='auto'){bg='rgba(207,111,111,.32)';}
-      else if(est==='skip'){bg='#CBD5E1';}
+      if(est==='done'){bg='var(--green)';}
+      else if(est==='missed'){bg='rgba(207,111,111,.55)';}
+      else if(est==='auto'){bg='rgba(207,111,111,.13)';}
+      else if(est==='skip'){bg='rgba(38,35,62,.1)';}
       else if(isWeekend){bg='rgba(0,0,0,.03)';}
-      h+=`<td onclick="${isFuture?'':"habitToggle('"+habit.id+"','"+iso+"')"}" style="background:${bg};border:1px solid #fff;cursor:${isFuture?'default':'pointer'};${isToday?'outline:1.5px solid var(--accent);outline-offset:-1.5px':''};${isFuture?'opacity:.4':''};height:22px" title="${iso} \u00b7 ${est==='auto'?'missed (not logged)':(est||'pending')}"></td>`;
+      h+=`<td onclick="${isFuture?'':"habitToggle('"+habit.id+"','"+iso+"')"}" style="background:${bg};border:1px solid var(--card-solid);cursor:${isFuture?'default':'pointer'};${isToday?'outline:1.5px solid var(--accent);outline-offset:-1.5px':''};${isFuture?'opacity:.4':''};height:22px" title="${iso} \u00b7 ${est==='auto'?'missed (not logged)':(est||'pending')}"></td>`;
     });
     h+=`<td style="text-align:center;font-size:11px;border-left:1px solid var(--border-vis);padding:6px 8px;padding-left:12px;border-bottom:1px solid var(--border)">${monthlyGoal}<div style="font-size:8.5px;color:var(--text-light);font-weight:400">(${habit.weeklyGoal}/wk)</div></td>
       <td style="text-align:center;font-size:12px;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border)">${monthDone}</td>
@@ -2323,7 +2576,7 @@ function renderReflect(){
     const startD=new Date((habit.createdAt||'2026-01-01')+'T12:00:00');
     const endD=new Date(tBru+'T12:00:00');
     for(let d=new Date(startD); d<endD; d.setDate(d.getDate()+1)){
-      const ds=d.toISOString().slice(0,10);
+      const ds=isoDate(d);
       const v=hl[ds];
       if(v==='done'){pass++;tries++;}
       else if(v==='skip'){skipCnt++;}
@@ -2490,7 +2743,7 @@ function renderDiary(){
   // Score strip — last 42 days, colored by daily average
   const stripDays=[];
   const stripBase=new Date(todayISO()+'T12:00:00');
-  for(let i=41;i>=0;i--){const d=new Date(stripBase);d.setDate(d.getDate()-i);stripDays.push(d.toISOString().slice(0,10));}
+  for(let i=41;i>=0;i--){const d=new Date(stripBase);d.setDate(d.getDate()-i);stripDays.push(isoDate(d));}
   let stripHtml='';
   stripDays.forEach(d=>{
     const e=state.diary.entries[d];
@@ -2507,8 +2760,8 @@ function renderDiary(){
   const tdObj=new Date(td+'T12:00:00');
   const prevD=new Date(tdObj);prevD.setDate(prevD.getDate()-1);
   const nextD=new Date(tdObj);nextD.setDate(nextD.getDate()+1);
-  const prevISO=prevD.toISOString().slice(0,10);
-  const nextISO=nextD.toISOString().slice(0,10);
+  const prevISO=isoDate(prevD);
+  const nextISO=isoDate(nextD);
   const canNext=nextISO<=todayISO();
 
   h+=`<div class="sm-hero" style="padding:20px 22px">
@@ -2559,7 +2812,7 @@ function renderDiary(){
       metaBits.push(`<span><b style="color:var(--text)">${daysToNext}</b> to ${nextAge}</span>`);
       metaBits.push(`<span><b style="color:var(--accent)">${livedPct}%</b> of ~80y</span>`);
     } else {
-      metaBits.push(`<button style="background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-light);font-family:var(--font);text-decoration:underline;padding:0" onclick="var bd=prompt('Enter birthday (YYYY-MM-DD):');if(bd){state.diary.birthday=bd;saveState();render();}">set birthday</button>`);
+      metaBits.push(`<button style="background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-light);font-family:var(--font);text-decoration:underline;padding:0" onclick="uiPrompt('Birthday',state.diary.birthday||'',{type:'date'}).then(function(bd){if(bd){state.diary.birthday=bd;saveState();render();}})">set birthday</button>`);
     }
     metaBits.push(`<span><b style="color:var(--text)">${filled.length}</b> entries</span>`);
     let _tw=0;filled.forEach(d=>{const fw=(state.diary.entries[d]||{})._freewrite;if(fw)_tw+=fw.trim().split(/\s+/).length;});
@@ -2644,8 +2897,8 @@ function renderDiary(){
     const trend=smPillarTrendChart(pillar.name);
 
     h+=`<div class="sm-pillar" style="animation:smSlideUp .3s ease-out both;animation-delay:${pi*50}ms">
-      <div class="sm-pillar-head" onclick="state.diary['${pcKey}']=(${pCollapsed?'true':'false'})?'open':'closed';saveState();render()" style="background:linear-gradient(135deg,${pillar.color}20,${pillar.color}08)">
-        <div style="width:4px;height:28px;border-radius:2px;background:${pillar.color};flex-shrink:0"></div>
+      <div class="sm-pillar-head" onclick="state.diary['${pcKey}']=(${pCollapsed?'true':'false'})?'open':'closed';saveState();render()">
+        
         <div style="flex:1">
           <div style="font-size:13px;font-weight:700">${pillar.name}</div>
           ${trend?`<div style="margin-top:3px">${trend}</div>`:''}
@@ -2870,7 +3123,7 @@ function renderDiary(){
     let otd='';
     [[1,'month'],[12,'year']].forEach(([m,lbl])=>{
       const dd=new Date(td+'T12:00:00');dd.setMonth(dd.getMonth()-m);
-      const k=dd.toISOString().slice(0,10);const e=_ents[k];if(!e)return;
+      const k=isoDate(dd);const e=_ents[k];if(!e)return;
       let snip=e._freewrite?esc(e._freewrite.slice(0,110))+(e._freewrite.length>110?'\u2026':''):'';
       if(!snip){let best=null;getSMAllAreas().forEach(a=>{const ae=e[a];if(ae&&ae.score&&(!best||ae.score>best.s))best={n:a,s:ae.score};});if(best)snip=best.n+' '+best.s+'/10';}
       if(snip)otd+=`<div onclick="showHistoryDay('${k}')" style="padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:11px;line-height:1.55" onmouseover="this.style.opacity=.7" onmouseout="this.style.opacity=1"><span style="font-weight:700;color:var(--accent);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em">1 ${lbl} ago</span> <span style="color:var(--text-mid);font-style:italic">${snip}</span></div>`;
@@ -2949,7 +3202,7 @@ function coachAnalyze(type){
   const td=todayISO();
   const thisWeek=filled.filter(d=>{const diff=(new Date(td)-new Date(d))/864e5;return diff>=0&&diff<7;});
   let streak=0;const d=new Date();
-  for(let i=0;i<365;i++){const ds=d.toISOString().slice(0,10);if(filled.includes(ds))streak++;else if(i>0)break;d.setDate(d.getDate()-1);}
+  for(let i=0;i<365;i++){const ds=isoDate(d);if(filled.includes(ds))streak++;else if(i>0)break;d.setDate(d.getDate()-1);}
   
   // Compute per-area averages
   const areaAvg={};
@@ -3349,7 +3602,7 @@ function yearlySummary(year){
   
   // What went well / What needs improvement (from text analysis)
   body+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
-    <div style="padding:10px;border-radius:var(--radius-xs);background:rgba(48,209,88,.04);border:1px solid rgba(48,209,88,.08)">
+    <div style="padding:10px;border-radius:var(--radius-xs);background:rgba(90,158,126,.04);border:1px solid rgba(90,158,126,.08)">
       <div style="font-size:11px;font-weight:600;color:var(--success);margin-bottom:6px">What went well</div>
       <div style="font-size:10.5px;color:var(--text-mid);line-height:1.6">`;
   // Pull top repeat entries from strongest areas
@@ -3360,7 +3613,7 @@ function yearlySummary(year){
     });
   }
   body+=`</div></div>
-    <div style="padding:10px;border-radius:var(--radius-xs);background:rgba(255,69,58,.03);border:1px solid rgba(255,69,58,.06)">
+    <div style="padding:10px;border-radius:var(--radius-xs);background:rgba(217,107,107,.03);border:1px solid rgba(217,107,107,.06)">
       <div style="font-size:11px;font-weight:600;color:var(--danger);margin-bottom:6px">Needs improvement</div>
       <div style="font-size:10.5px;color:var(--text-mid);line-height:1.6">`;
   if(ranked.length){
@@ -3385,11 +3638,11 @@ function yearlySummary(year){
         <div style="font-size:20px;font-weight:700;color:var(--accent)">${yearActions.length}</div>
         <div style="font-size:9px;color:var(--text-mid)">Planned</div>
       </div>
-      <div style="flex:1;padding:10px;border-radius:var(--radius-xs);background:rgba(48,209,88,.06);text-align:center">
+      <div style="flex:1;padding:10px;border-radius:var(--radius-xs);background:rgba(90,158,126,.06);text-align:center">
         <div style="font-size:20px;font-weight:700;color:var(--success)">${yearDone.length}</div>
         <div style="font-size:9px;color:var(--text-mid)">Achieved</div>
       </div>
-      <div style="flex:1;padding:10px;border-radius:var(--radius-xs);background:rgba(255,69,58,.04);text-align:center">
+      <div style="flex:1;padding:10px;border-radius:var(--radius-xs);background:rgba(217,107,107,.04);text-align:center">
         <div style="font-size:20px;font-weight:700;color:var(--danger)">${yearOverdue.length}</div>
         <div style="font-size:9px;color:var(--text-mid)">Still open</div>
       </div>
@@ -3604,7 +3857,7 @@ function pomodoroWidget(){
   const m=Math.floor(pomodoroState.seconds/60);const s=pomodoroState.seconds%60;
   const pct=pomodoroState.mode==='work'?(1-pomodoroState.seconds/(25*60))*100:(1-pomodoroState.seconds/(5*60))*100;
   const isWork=pomodoroState.mode==='work';
-  return `<div style="display:flex;align-items:center;gap:12px;padding:10px 16px;margin-bottom:12px;background:${isWork?'rgba(255,69,58,.04)':'rgba(48,209,88,.04)'};border-radius:var(--radius);border:1px solid ${isWork?'rgba(255,69,58,.08)':'rgba(48,209,88,.08)'}">
+  return `<div style="display:flex;align-items:center;gap:12px;padding:10px 16px;margin-bottom:12px;background:${isWork?'rgba(217,107,107,.04)':'rgba(90,158,126,.04)'};border-radius:var(--radius);border:1px solid ${isWork?'rgba(217,107,107,.08)':'rgba(90,158,126,.08)'}">
     <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:${isWork?'var(--danger)':'var(--success)'};letter-spacing:-.02em" id="pomo-display">${m}:${s<10?'0':''}${s}</div>
     <div style="flex:1"><div style="height:2px;background:var(--border-vis);border-radius:1px;overflow:hidden"><div style="height:100%;background:${isWork?'var(--danger)':'var(--success)'};width:${pct}%;transition:width 1s linear"></div></div>
     <div style="font-size:10px;color:var(--text-light);margin-top:3px;font-weight:400">${isWork?'Focus':'Break'}${pomodoroState.sessions?' · '+pomodoroState.sessions+' done':''}</div></div>
@@ -3657,21 +3910,8 @@ function prayerWidget(timings){
   if(!next) next=prayers[0].n;
   let remaining='';
   if(next){const np=prayers.find(p=>p.n===next);if(np){const[h,m]=np.t.split(':').map(Number);const diff=(h*60+m)-nowMin;if(diff>0){const rh=Math.floor(diff/60);const rm=diff%60;remaining=rh>0?rh+'h '+rm+'m':rm+'m';}}}
-  return `<div style="margin-bottom:14px">
-    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
-      <span style="font-size:10px;font-weight:500;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em">Salah</span>
-      ${remaining?`<span style="font-size:10px;color:var(--accent);font-weight:500">${remaining} to ${next}</span>`:''}
-      <button style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:9px;color:var(--text-light);font-family:var(--font);opacity:.4" onclick="localStorage.setItem('at-hide-prayer','1');render()">hide</button>
-    </div>
-    <div style="display:flex;gap:3px">${prayers.map(p=>{
-      const isNext=next===p.n;
-      const isPast=!isNext&&prayers.indexOf(p)<prayers.indexOf(prayers.find(x=>x.n===next));
-      return `<div style="flex:1;padding:7px 4px;text-align:center;border-radius:var(--radius-xs);transition:all .15s;${isNext?'background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(0,113,227,.2)':isPast?'background:var(--card);border:1px solid var(--border);opacity:.5':'background:var(--card);border:1px solid var(--border)'}">
-        <div style="font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;${isNext?'opacity:.85':'color:var(--text-light)'}">${p.n}</div>
-        <div style="font-size:12px;font-weight:600;font-family:var(--mono);margin-top:1px;letter-spacing:-.02em">${p.t}</div>
-      </div>`;
-    }).join('')}</div>
-  </div>`;
+  const ni=prayers.findIndex(x=>x.n===next);
+  return `<div class="salah"><span class="salah-l">Salah</span>${prayers.map((p,i)=>`<span class="salah-p${p.n===next?' next':(i<ni?' past':'')}"><b>${p.n}</b>${p.t}</span>`).join('')}${remaining?`<span class="salah-rem">${next} in ${remaining}</span>`:''}<button class="salah-x" onclick="localStorage.setItem('at-hide-prayer','1');render()" title="Hide prayer times">hide</button></div>`;
 }
 
 // FEATURE 4: CONTRIBUTION GRAPH
@@ -3701,13 +3941,13 @@ function smContributionGraph(){
   let cellIdx=0;
   while(d<=end){
     const dow=d.getDay();
-    const ds=d.toISOString().slice(0,10);
+    const ds=isoDate(d);
     const val=intensity[ds]||0;
     const lvl=val===0?0:Math.ceil((val/maxI)*4);
     const x=week*(cellSize+gap)+26;
     const y=dow*(cellSize+gap)+15;
-    svg+=`<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="3" fill="${colors[lvl]}" style="animation:fadeIn .3s ${cellIdx*2}ms both;cursor:pointer" onclick="state.diary.viewDate='${ds}';render()"><title>${ds}: ${val} areas</title></rect>`;
-    if(d.getMonth()!==lastMonth){monthLabels.push({x,label:d.toLocaleDateString('en',{month:'short'})});lastMonth=d.getMonth();}
+    svg+=`<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="3" fill="${colors[lvl]}" style="cursor:pointer" onclick="state.diary.viewDate='${ds}';render()"><title>${ds}: ${val} areas</title></rect>`;
+    if(d.getMonth()!==lastMonth){const lb={x,label:d.toLocaleDateString('en',{month:'short'})};const pv=monthLabels[monthLabels.length-1];if(pv&&x-pv.x<30)monthLabels[monthLabels.length-1]=lb;else monthLabels.push(lb);lastMonth=d.getMonth();}
     if(dow===6)week++;
     d.setDate(d.getDate()+1);
     cellIdx++;
@@ -3843,7 +4083,7 @@ function showLaunch(){
   const s=getStats();
   const filled=smFilledDates();
   let streak=0;const d=new Date();
-  for(let i=0;i<365;i++){const ds=d.toISOString().slice(0,10);if(filled.includes(ds))streak++;else if(i>0)break;d.setDate(d.getDate()-1);}
+  for(let i=0;i<365;i++){const ds=isoDate(d);if(filled.includes(ds))streak++;else if(i>0)break;d.setDate(d.getDate()-1);}
   const todayFocus=state.actions.filter(a=>a.todayFocus&&a.status!=='Done'&&a.status!=='Cancelled').slice(0,5);
   const pct=streak>0?Math.min(streak/34*100,100):0;
   // Streak tier color: grows warmer as the streak grows
@@ -3868,7 +4108,7 @@ function showLaunch(){
   // Commitment signing state
   if(!state.diary.commitments)state.diary.commitments={};
   const signedToday=!!state.diary.commitments[todayISO()];
-  let signStreak=0;{const sd=new Date();for(let i=0;i<365;i++){const ds=sd.toISOString().slice(0,10);if(state.diary.commitments[ds])signStreak++;else if(i>0)break;sd.setDate(sd.getDate()-1);}}
+  let signStreak=0;{const sd=new Date();for(let i=0;i<365;i++){const ds=isoDate(sd);if(state.diary.commitments[ds])signStreak++;else if(i>0)break;sd.setDate(sd.getDate()-1);}}
 
   const P=state.uiPrefs||{};
   const hr=new Date().getHours();
@@ -3905,7 +4145,7 @@ function showLaunch(){
       ${P.quote?`<div class="launch-quote" ${dl()}>\u201C${q[0]}\u201D<small>${q[1]}</small></div>`:''}
       <div class="launch-stats" ${dl()}>
         ${stat(s.overdue,s.overdue===1?'action overdue':'actions overdue',s.overdue?'#FF9F9F':'#9FE3C9','today')}
-        ${stat(starred,'starred','#F5D27A','today')}
+        ${stat(starred,'priority','#F5D27A','today')}
         ${qeAttn?stat(qeAttn,qeAttn===1?'quality event needs attention':'quality events need attention','#FFBE78','qe'):''}
         ${stat(waiting,'waiting on others','#86D6CC','kanban')}
         ${stat(streak,streak?'day Self Map streak':'start a Self Map streak today',streak?tier[1]:'rgba(243,241,255,.45)','diary')}
@@ -3948,7 +4188,7 @@ function weeklyReview(){
 
   const m=document.createElement('div');m.className='modal-overlay';
   m.innerHTML=`<div class="modal" style="max-width:560px;max-height:85vh;overflow:auto">
-    <div style="background:linear-gradient(135deg,#1B2332,#2D3C55);margin:-22px -22px 16px;padding:20px 22px;border-radius:16px 16px 0 0;color:#F1F5F9">
+    <div style="background:linear-gradient(135deg,#26233E,#332E58);margin:-22px -22px 16px;padding:20px 22px;border-radius:16px 16px 0 0;color:#F1F5F9">
       <h2 style="font-size:18px;font-weight:800;margin-bottom:4px">Weekly Review</h2>
       <p style="font-size:11px;opacity:.6">${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</p>
     </div>
@@ -3957,8 +4197,8 @@ function weeklyReview(){
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px">
       <div class="card" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--accent)">${completed}</div><div style="font-size:8px;color:var(--text-light)">Completed</div></div>
       <div class="card" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--danger)">${stale.length}</div><div style="font-size:8px;color:var(--text-light)">Overdue</div></div>
-      <div class="card" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:#10B981">${filled.length}/7</div><div style="font-size:8px;color:var(--text-light)">SM Days</div></div>
-      <div class="card" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:#8B5CF6">${s.total}</div><div style="font-size:8px;color:var(--text-light)">Total</div></div>
+      <div class="card" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--green)">${filled.length}/7</div><div style="font-size:8px;color:var(--text-light)">SM Days</div></div>
+      <div class="card" style="padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--accent)">${s.total}</div><div style="font-size:8px;color:var(--text-light)">Total</div></div>
     </div>
 
     <div style="font-size:13px;font-weight:700;margin-bottom:8px">2. Stale Actions — Close or Reschedule</div>
@@ -4101,7 +4341,7 @@ function renderKanban(){
   const wipOver=wip>0&&inProgCnt>wip;
   // Weekly throughput: Done in last 7 days (needs statusAt — stamps from now on)
   const wkAgo=new Date(tNow);wkAgo.setDate(wkAgo.getDate()-6);
-  const wkISO=wkAgo.toISOString().slice(0,10);
+  const wkISO=isoDate(wkAgo);
   const doneThisWk=items.filter(a=>a.status==='Done'&&a.statusAt&&a.statusAt>=wkISO).length;
 
   // Effective lanes (project lanes are meaningless when one project is selected)
@@ -4139,7 +4379,7 @@ function renderKanban(){
     const age=ageDays(a);
     const showAge=st!=='Done'&&age>=7;
     const od=a.due&&isOverdue(a.due,a.status);
-    return `<div class="kanban-card${sel?' kb-sel':''}" draggable="true" ondragstart="state.dragId='${a.id}';event.dataTransfer.effectAllowed='move'" ondragend="state.dragId=null" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="event.preventDefault();toggleSelect('${a.id}');if(state.selected.size)showBulkMenu(event)" style="animation:smSlideUp .18s both;animation-delay:${Math.min(i,10)*18}ms;${od?'border-left:3px solid var(--red);padding-left:11px;':''}">
+    return `<div class="kanban-card${sel?' kb-sel':''}" draggable="true" ondragstart="state.dragId='${a.id}';event.dataTransfer.effectAllowed='move'" ondragend="state.dragId=null" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="event.preventDefault();toggleSelect('${a.id}');if(state.selected.size)showBulkMenu(event)" style="animation:smSlideUp .18s both;animation-delay:${Math.min(i,10)*18}ms;">
       ${st!=='Done'?`<button class="kb-done-btn" title="Mark done" onclick="event.stopPropagation();patch('${a.id}',{status:'Done'});toast('Done')">\u2713</button>`:''}
       <div class="kanban-title">${esc(a.action)}${refChip(a)}</div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -4159,7 +4399,7 @@ function renderKanban(){
     // Collapsed Done: slim strip
     if(st==='Done'&&state.kbDoneCol){
       h+=`<div onclick="state.kbDoneCol=false;saveState();render()" title="Expand Done" style="min-width:44px;flex:0 0 44px;background:rgba(90,158,126,.06);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:12px 0;cursor:pointer">
-        <span style="width:7px;height:7px;border-radius:2.5px;background:${c}"></span>
+        
         <span style="writing-mode:vertical-rl;font-size:11px;font-weight:600;color:var(--text-mid);letter-spacing:.04em">Done \u00b7 ${all.length}</span>
       </div>`;
       return;
@@ -4172,7 +4412,7 @@ function renderKanban(){
 
     h+=`<div class="kanban-col${over?' kb-wip-over':''}" style="display:flex;flex-direction:column" ondragover="event.preventDefault();this.style.borderColor='${c}';this.style.background='${c}0A'" ondragleave="this.style.borderColor='';this.style.background=''" ondrop="event.preventDefault();this.style.borderColor='';this.style.background='';if(state.dragId){patch(state.dragId,{status:'${st}'});state.dragId=null;}">
       <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:2px 3px;flex-shrink:0">
-        <span style="width:7px;height:7px;border-radius:2.5px;background:${c};flex-shrink:0"></span>
+        
         <span style="font-size:12px;font-weight:600;letter-spacing:-.01em">${st}</span>
         <span style="font-size:9.5px;color:${over?'var(--amber)':'var(--text-light)'};font-variant-numeric:tabular-nums;font-weight:${over?'700':'400'}">${all.length}${isWipCol&&wip>0?'/'+wip:''}</span>
         ${st==='Done'?`<span style="font-size:9px;color:var(--green);opacity:.8">${doneThisWk?'+'+doneThisWk+' wk':''}</span><button title="Collapse column" style="margin-left:auto;background:none;border:none;cursor:pointer;color:var(--text-light);font-size:10px;padding:0 2px" onclick="state.kbDoneCol=true;saveState();render()">\u2192</button>`
@@ -4188,7 +4428,7 @@ function renderKanban(){
       const by={};stItems.forEach(a=>{(by[laneKey(a)]=by[laneKey(a)]||[]).push(a);});
       Object.keys(by).sort().forEach(lk=>{
         const lc=lanes==='project'?(WS_COLORS[lk]||'#94A3B8'):'var(--text-light)';
-        h+=`<div class="kb-lane"><span style="width:5px;height:5px;border-radius:2px;background:${lc};display:inline-block"></span>${esc(lanes==='project'?lk:lk)} <span style="opacity:.55;font-weight:400">${by[lk].length}</span></div>`;
+        h+=`<div class="kb-lane">${esc(lanes==='project'?lk:lk)} <span style="opacity:.55;font-weight:400">${by[lk].length}</span></div>`;
         by[lk].forEach((a,i)=>h+=cardHtml(a,i,st));
       });
     }
@@ -4211,7 +4451,7 @@ function renderGuide() {
       ${[
         {icon:"",name:"Capture",desc:"Meeting transcript, quick-add, manual entry",col:"#7C3AED"},
         {icon:"\u25A1",name:"Inbox",desc:"Triage: assign project, date, outcome",col:"#C026D3"},
-        {icon:"\u25C9",name:"Today",desc:"Daily focus — what to work on now",col:"#4A7BF7"},
+        {icon:"\u25C9",name:"Today",desc:"Daily focus — what to work on now",col:"#6E66C8"},
         {icon:"\u2630",name:"Actions",desc:"Full list, filter, bulk edit, export",col:"#DC2626"},
         {icon:"\u25A6",name:"Projects",desc:"Organize by workstream + sub-projects",col:"#059669"},
         {icon:"\u2713",name:"Done",desc:"Complete \u2192 XP \u2192 level up",col:"#2DA44E"},
@@ -4231,7 +4471,7 @@ function renderGuide() {
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
     <div class="card" style="padding:18px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="width:28px;height:28px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--accent)">1</div><div style="font-size:14px;font-weight:700">Quick reference</div></div><div style="font-size:12px;color:var(--text-mid);line-height:1.7"><span style="color:#8B72C4">\u2605</span> Toggle high priority<br><span style="color:var(--accent)">\u25C9</span> Toggle today focus<br><b>Click</b> any action to edit all fields<br><b>Shift+click</b> to multi-select in Projects<br><b>Drag</b> actions to reorder or move to projects<br><b>Archive</b> removes without permanent delete</div></div>
-    <div class="card" style="padding:18px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="width:28px;height:28px;border-radius:14px;background:rgba(48,209,88,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--success)">2</div><div style="font-size:14px;font-weight:700">Cross-device sync</div></div><div style="font-size:12px;color:var(--text-mid);line-height:1.7">Sign in with Google to save to Drive.<br>Open <b>xahpos.github.io/Action-tracker</b> on any PC, sign in, same data.<br>Green dot = synced. Yellow = local only.<br><b>Pull</b> = force-reload from Drive.<br><b>Push</b> = force-save to Drive.</div></div>
+    <div class="card" style="padding:18px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="width:28px;height:28px;border-radius:14px;background:rgba(90,158,126,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--success)">2</div><div style="font-size:14px;font-weight:700">Cross-device sync</div></div><div style="font-size:12px;color:var(--text-mid);line-height:1.7">Sign in with Google to save to Drive.<br>Open <b>xahpos.github.io/Action-tracker</b> on any PC, sign in, same data.<br>Green dot = synced. Yellow = local only.<br><b>Pull</b> = force-reload from Drive.<br><b>Push</b> = force-save to Drive.</div></div>
     <div class="card" style="padding:18px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="width:28px;height:28px;border-radius:14px;background:rgba(130,100,200,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#8B72C4">3</div><div style="font-size:14px;font-weight:700">Import meetings</div></div><div style="font-size:12px;color:var(--text-mid);line-height:1.7">Paste a meeting transcript in the <b>Import</b> tab.<br>Uses 7-column format:<br><span style="font-family:var(--mono);font-size:10px">| # | Action | Owner | Due | Outcome | Project | Status |</span><br>Actions land in the right projects automatically.</div></div>
     <div class="card" style="padding:18px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="width:28px;height:28px;border-radius:14px;background:rgba(200,170,60,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#D4A04A">4</div><div style="font-size:14px;font-weight:700">Updating the app</div></div><div style="font-size:12px;color:var(--text-mid);line-height:1.7">Go to <b>github.com/Xahpos/Action-tracker</b><br>Edit index.html \u2192 Ctrl+A \u2192 paste new code \u2192 Commit<br>Wait 1-2 min \u2192 site updates<br>Data in Google Drive is untouched.</div></div>
   </div></div>`;
@@ -4296,6 +4536,8 @@ function render() {
       case "guide": main.innerHTML = renderGuide(); break;
       default: main.innerHTML = "";
     }
+    main.dataset.tab = state.tab;
+    markHosts(main);
   } catch(err) {
     const main = document.getElementById("main");
     main.innerHTML = `<div style="padding:20px;font-family:monospace">
@@ -4329,7 +4571,7 @@ function showRescue(event){
   pop.style.cssText='position:fixed;z-index:2000;background:var(--card-solid);border:1px solid var(--border-vis);border-radius:12px;box-shadow:var(--shadow-lg);padding:10px 12px;min-width:200px;left:'+Math.min(r.left,window.innerWidth-220)+'px;top:'+(r.bottom+6)+'px';
   const d=new Date(); const tmr=new Date(d); tmr.setDate(tmr.getDate()+1);
   const mon=new Date(d); mon.setDate(mon.getDate()+((8-mon.getDay())%7||7));
-  const opts=[['Today',todayISO()],['Tomorrow',tmr.toISOString().slice(0,10)],['Next Monday',mon.toISOString().slice(0,10)],['\u221E Make ongoing','ONGOING']];
+  const opts=[['Today',todayISO()],['Tomorrow',isoDate(tmr)],['Next Monday',isoDate(mon)],['\u221E Make ongoing','ONGOING']];
   pop.innerHTML='<div style="font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px">Reschedule '+od.length+' overdue</div>'+
     opts.map(([l,v])=>`<button onclick="rescueOverdue('${v}')" style="display:block;width:100%;padding:7px 10px;border:none;background:none;text-align:left;cursor:pointer;font-family:var(--font);font-size:12px;color:var(--text);border-radius:6px" onmouseover="this.style.background='var(--accent-soft)'" onmouseout="this.style.background='none'">${l}</button>`).join('');
   document.body.appendChild(pop);
@@ -4367,7 +4609,7 @@ function renderToday(s) {
   h += `<div class="fade-in">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:16px;flex-wrap:wrap">
     <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><h1>Today</h1><span style="font-size:var(--fs-sm);color:var(--text-light)">${dateStr}</span></div>
-    ${s.overdue?`<button onclick="showRescue(event)" style="background:rgba(217,107,107,.08);border:1px solid rgba(217,107,107,.3);border-radius:20px;padding:3px 11px;font-size:10px;font-weight:600;color:var(--red);cursor:pointer;font-family:var(--font)">${s.overdue} overdue \u2192 fix</button>`:''}
+    ${s.overdue?`<button onclick="showRescue(event)" class="od-chip" style="margin-left:auto;background:rgba(217,107,107,.08);border:1px solid rgba(217,107,107,.3);border-radius:20px;padding:3px 11px;font-size:10px;font-weight:600;color:var(--red);cursor:pointer;font-family:var(--font)">${s.overdue} overdue \u2192 fix</button>`:''}
     <button title="Customize this view" onclick="showUiSettings(event)" style="background:none;border:none;cursor:pointer;color:var(--text-light);padding:4px;display:flex;transition:color .12s" onmouseover="this.style.color='var(--text-mid)'" onmouseout="this.style.color='var(--text-light)'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>`;
   h += quickAdd({todayFocus:true});
@@ -4384,7 +4626,7 @@ function renderToday(s) {
   focused.forEach(a => {
     const sel = state.selected.has(a.id);
     const stCnt=a.subtasks&&a.subtasks.length?a.subtasks.filter(t=>t.done).length+'/'+a.subtasks.length:'';
-    h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:8px;align-items:center;border-left:3px solid var(--accent);${sel?'background:var(--accent-soft)':''}">
+    h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:8px;align-items:center;${sel?'background:var(--accent-soft)':''}">
       <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="flex-shrink:0">
       <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;line-height:1.35">${esc(a.action)}${refChip(a)}</div>
         <div style="display:flex;gap:7px;margin-top:3px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-mid)">${esc(a.owner)}</span>${projTag(a.project)}${a.due?`<span style="font-size:10.5px;color:var(--text-mid)">${fmtDate(a.due)}</span>`:""}${stCnt?`<span style="font-size:9.5px;color:var(--text-light)">\u25B8 ${stCnt}</span>`:''}</div>
@@ -4397,7 +4639,7 @@ function renderToday(s) {
     h += `<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em">Due today (${dueToday.length})</div>`;
     dueToday.forEach(a => {
       const sel = state.selected.has(a.id);
-      h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:8px;align-items:center;border-left:3px solid var(--danger);${sel?'background:var(--accent-soft)':''}">
+      h += `<div class="card card-hover" onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" style="padding:10px 14px;margin-bottom:6px;cursor:pointer;display:flex;gap:8px;align-items:center;${sel?'background:var(--accent-soft)':''}">
         <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="flex-shrink:0">
         <div style="flex:1;min-width:0"><span style="font-size:13px">${esc(a.action)}${refChip(a)}</span>
           <div style="display:flex;gap:6px;margin-top:3px"><span style="font-size:11px;color:var(--text-mid)">${esc(a.owner)}</span>${projTag(a.project)}</div>
@@ -4539,17 +4781,17 @@ function renderInbox(s) {
       <div style="display:flex;gap:9px;align-items:flex-start">
         <input type="checkbox" ${sel?'checked':''} onclick="event.stopPropagation();toggleSelect('${a.id}')" style="margin-top:2px;flex-shrink:0">
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;line-height:1.35">${esc(a.action)}${refChip(a)}</div>
+          <div style="font-size:13px;font-weight:500;line-height:1.35">${esc(a.action)}${refChip(a)}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px;font-size:10.5px;color:var(--text-light)">
             <span style="color:var(--text-mid)">${esc(a.owner)}</span>
             ${projTag(a.project)}
-            ${reasons.map(r=>`<span style="color:var(--red);opacity:.85;font-size:9.5px;font-weight:500">\u00b7 ${r}</span>`).join("")}
+            ${reasons.map(r=>`<span class="ib-miss">${r}</span>`).join("")}
           </div>
         </div>
         ${actionBtns(a)}
       </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px;padding-left:24px" onclick="event.stopPropagation()">
-        <select class="select" style="font-size:10px;padding:3px 7px;max-width:170px" onchange="if(this.value==='__new__'){var n=prompt('New project name:');if(n&&n.trim()){patch('${a.id}',{project:n.trim()});}else{this.value='${esc(a.project)}';}return;}patch('${a.id}',{project:this.value})">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-left:23px" class="ib-tri" onclick="event.stopPropagation()">
+        <select class="select" style="font-size:10px;padding:3px 7px;max-width:170px" onchange="if(this.value==='__new__'){newProjectFor('${a.id}',this,false);return;}patch('${a.id}',{project:this.value})">
           ${getProjects().map(p=>`<option ${p===a.project?'selected':''}>${esc(p)}</option>`).join("")}
           <option value="__new__">+ New project...</option>
         </select>
@@ -4566,81 +4808,6 @@ function renderInbox(s) {
 
 // ═══════════════════════════════════════
 // DASHBOARD TAB
-// ═══════════════════════════════════════
-function renderDashboard(s) {
-  let h = `<div class="fade-in">
-    <div style="display:flex;align-items:center;gap:16px;padding:12px 16px;background:linear-gradient(135deg,#1B2332 0%,#2D3C55 100%);border-radius:10px;margin-bottom:16px;color:rgba(255,255,255,.9)">
-      <div style="text-align:center;min-width:48px"><div style="font-size:20px;font-weight:600;line-height:1">${s.level}</div><div style="font-size:9px;opacity:0.6;text-transform:uppercase;letter-spacing:0.08em">Level</div></div>
-      <div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:10px;opacity:0.7;margin-bottom:3px"><span>${s.xpInLevel}/100 XP</span><span>${s.xp} total</span></div>
-        <div style="height:5px;background:rgba(255,255,255,0.1);border-radius:3px"><div class="progress-fill" style="height:5px;background:linear-gradient(90deg,#4A7BF7,#8B5CF6);border-radius:3px;width:${s.xpInLevel}%"></div></div>
-      </div>
-      <div style="text-align:center;min-width:48px"><div style="font-size:20px;font-weight:600;line-height:1">${s.done}</div><div style="font-size:9px;opacity:0.6;text-transform:uppercase;letter-spacing:0.08em">Done</div></div>
-      <div style="text-align:center;min-width:48px"><div style="font-size:20px;font-weight:600;line-height:1">${Math.round(s.done/Math.max(s.total,1)*100)}%</div><div style="font-size:9px;opacity:0.6;text-transform:uppercase;letter-spacing:0.08em">Complete</div></div>
-    </div>
-    <div class="page-header">
-      <h1>Dashboard</h1><div class="actions">
-      <button class="btn btn-default" style="font-size:11px" onclick="weeklyReview()">Weekly Review</button>
-    </div></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:20px">`;
-  [["Total",s.total,"#4A7BF7"],["Open",s.open,"#F59E0B"],["In Prog",s.prog,"#5B8DEF"],["Done",s.done,"#30A46C"],["Overdue",s.overdue,"#DC2626"],["Priority",s.prio,"#B478C8"]].forEach(([l,v,c])=>{
-    h+=`<div class="card" style="padding:14px;text-align:center"><div style="font-size:24px;font-weight:800;color:${c}">${v}</div><div style="font-size:10px;color:var(--text-light);text-transform:uppercase;letter-spacing:0.06em;margin-top:2px">${l}</div></div>`;
-  });
-  h += `</div>`;
-
-  // Priority section
-  const prio = state.actions.filter(a=>a.priority&&a.status!=="Done"&&a.status!=="Cancelled");
-  if (prio.length) {
-    h += `<div class="card" style="border:1px solid #F0ABFC;padding:12px;margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:#86198F;margin-bottom:6px">\u2605 High Priority</div>`;
-    prio.forEach(a => {
-      h += `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;border-bottom:1px solid #F5D0FE;flex-wrap:wrap">
-        <span style="font-family:var(--mono);font-size:10px;font-weight:600;width:32px">${esc(a.num)}</span>
-        <span style="flex:1;min-width:140px">${esc(a.action)}</span>
-        ${projTag(a.project)}<span style="font-size:10.5px;color:var(--text-mid)">${esc(a.owner)}</span>
-        ${actionBtns(a)}</div>`;
-    });
-    h += `</div>`;
-  }
-
-  // Overdue section
-  const od = state.actions.filter(a=>isOverdue(a.due,a.status)).slice(0,8);
-  if (od.length) {
-    h += `<div class="card" style="border:1px solid #FED7AA;padding:12px;margin-bottom:16px"><div style="font-size:12px;font-weight:700;color:#9A3412;margin-bottom:6px"> Overdue</div>`;
-    od.forEach(a => {
-      h += `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;border-bottom:1px solid #FED7AA;flex-wrap:wrap">
-        <span style="font-family:var(--mono);font-size:10px;font-weight:600;width:32px">${esc(a.num)}</span>
-        <span style="flex:1;min-width:140px">${esc(a.action)}</span>
-        ${projTag(a.project)}${actionBtns(a)}</div>`;
-    });
-    h += `</div>`;
-  }
-
-  // Owner pills
-  const owners = getOwners().slice(0,12);
-  h += `<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">By owner</div><div style="display:flex;gap:5px;flex-wrap:wrap">`;
-  owners.forEach(o => {
-    const cnt = state.actions.filter(a=>a.owner.includes(o)&&a.status!=="Done"&&a.status!=="Cancelled").length;
-    if(!cnt) return;
-    h += `<button class="btn btn-default" style="padding:4px 10px;font-size:11px" onclick="state.tab='actions';state.fOwner='${esc(o)}';render()">${esc(o)} <span style="opacity:.5">${cnt}</span></button>`;
-  });
-  h += `</div></div>`;
-
-  // Project cards
-  h += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">`;
-  getProjects().forEach(p => {
-    const it = state.actions.filter(a=>a.project===p);
-    const op = it.filter(a=>a.status!=="Done"&&a.status!=="Cancelled").length;
-    const col = WS_COLORS[p]||"#94A3B8";
-    h += `<div class="card card-hover" onclick="state.tab='projects';render()" style="padding:12px 14px;border-left:3px solid ${col};cursor:pointer">
-      <div style="font-size:12.5px;font-weight:700;margin-bottom:2px">${esc(p)}</div>
-      <div style="font-size:11.5px;color:var(--text-mid)">${op} open / ${it.length}</div>
-      <div style="height:3px;background:var(--border-vis);border-radius:2px;margin-top:5px"><div style="height:3px;background:${col};border-radius:2px;width:${it.length?Math.round((it.length-op)/it.length*100):0}%"></div></div></div>`;
-  });
-  h += `</div></div>`;
-  return h;
-}
-
-// ═══════════════════════════════════════
-// STATS TAB
 // ═══════════════════════════════════════
 function renderStatsTab(s) {
   const byProj = getProjects().map(p => {
@@ -4830,19 +4997,17 @@ function renderActions(s) {
   if (state.fProj!=="All") filtered = filtered.filter(a=>a.project===state.fProj);
   if (state.fOwner!=="All") filtered = filtered.filter(a=>a.owner.includes(state.fOwner));
   if (state.fPrio) filtered = filtered.filter(a=>a.priority);
-  if (state.fDate) { if(state.fDate==="today") filtered=filtered.filter(a=>a.createdAt===todayISO()); else if(state.fDate==="week"){const w=new Date();w.setDate(w.getDate()-7);const ws=w.toISOString().slice(0,10);filtered=filtered.filter(a=>a.createdAt>=ws);} else filtered=filtered.filter(a=>a.createdAt===state.fDate); }
+  if (state.fDate) { if(state.fDate==="today") filtered=filtered.filter(a=>a.createdAt===todayISO()); else if(state.fDate==="week"){const w=new Date();w.setDate(w.getDate()-7);const ws=isoDate(w);filtered=filtered.filter(a=>a.createdAt>=ws);} else filtered=filtered.filter(a=>a.createdAt===state.fDate); }
   if (state.search) { const q=state.search.toLowerCase(); filtered=filtered.filter(a=>[a.action,a.num,a.owner,a.ref,a.project].join(' ').toLowerCase().includes(q)); }
 
   let h = `<div class="fade-in"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
     <div style="display:flex;align-items:baseline;gap:12px"><h1>Actions</h1><span class="subtitle" style="margin:0">${filtered.length} of ${state.actions.length}</span>
-      <button class="btn btn-ghost" style="font-size:10px;padding:2px 6px" onclick="exportJSON()">JSON</button>
-      <button class="btn btn-ghost" style="font-size:10px;padding:2px 6px" onclick="exportMD()">MD</button>
-      ${s.overdue?`<button onclick="showRescue(event)" style="background:rgba(217,107,107,.08);border:1px solid rgba(217,107,107,.3);border-radius:20px;padding:2px 10px;font-size:10px;font-weight:600;color:var(--red);cursor:pointer;font-family:var(--font)">${s.overdue} overdue \u2192 fix</button>`:''}</div>
+      ${s.overdue?`<button onclick="showRescue(event)" class="od-chip" style="margin-left:auto;background:rgba(217,107,107,.08);border:1px solid rgba(217,107,107,.3);border-radius:20px;padding:2px 10px;font-size:10px;font-weight:600;color:var(--red);cursor:pointer;font-family:var(--font)">${s.overdue} overdue \u2192 fix</button>`:''}</div>
     <button class="btn btn-primary" onclick="openAddModal()">+ New action</button>
     </div>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">
+    <div class="toolbar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
       <input class="input" id="search-input" style="flex:1;min-width:120px" placeholder="Search... (press /)" value="${esc(state.search)}" oninput="state.search=this.value;renderDebounced()">
-      <button class="btn ${state.fPrio?'btn-primary':'btn-default'}" onclick="state.fPrio=!state.fPrio;render()">\u2605 Priority</button>
+      <button class="btn ${state.fPrio?'btn-primary':'btn-default'}" onclick="state.fPrio=!state.fPrio;render()">\u2726 Priority</button>
       <select class="select" onchange="state.fStatus=this.value;render()">
         <option ${state.fStatus==="Active"?"selected":""}>Active</option><option ${state.fStatus==="All"?"selected":""}>All</option>
         ${STATUSES.map(s=>`<option ${state.fStatus===s?"selected":""}>${s}</option>`).join("")}</select>
@@ -4860,9 +5025,10 @@ function renderActions(s) {
       <select class="select" title="Sort" onchange="state.fSort=this.value;saveState();render()">
         ${[['added','Newest first'],['due','By due date'],['priority','Priority first'],['project','By project'],['owner','By owner'],['status','By status']].map(([k,l])=>`<option value="${k}" ${(state.fSort||'added')===k?'selected':''}>${l}</option>`).join('')}
       </select>
-      <span style="width:1px;height:20px;background:var(--border-vis);margin:0 2px"></span>
+      <details class="col-menu" ${state._colMenuOpen?'open':''} ontoggle="state._colMenuOpen=this.open"><summary title="Show or hide columns">Columns</summary><div class="col-menu-pop">
       ${[['owner','Owner'],['added','Added'],['due','Due'],['status','Status'],['project','Project']].map(([k,l])=>{const on=(state.colVis||{})[k]!==false;return `<button onclick="state.colVis['${k}']=!state.colVis['${k}'];savePrefs();render()" title="Show/hide ${l} column" style="padding:3px 9px;border-radius:20px;border:1px solid ${on?'var(--border-vis)':'var(--border)'};background:none;color:${on?'var(--text-mid)':'var(--text-light)'};font-size:9.5px;cursor:pointer;font-family:var(--font);opacity:${on?'1':'.55'};text-decoration:${on?'none':'line-through'}">${l}</button>`;}).join('')}
-    </div>${bulkBar()}`;
+</div></details>
+    </div>`;
 
   // Store filtered IDs for select-all
   const fids = filtered.map(a=>a.id);
@@ -4894,12 +5060,12 @@ function renderActions(s) {
     filtered.forEach(a => {
       const od = isOverdue(a.due,a.status);
       const sel = state.selected.has(a.id);
-      h += `<tr onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="if(state.selected.size>0){showBulkMenu(event);}else{event.preventDefault();toggleSelect('${a.id}');showBulkMenu(event);}" style="cursor:pointer;background:${sel?'var(--accent-soft)':od?'rgba(255,69,58,.03)':'transparent'}">
+      h += `<tr onclick="if(event.ctrlKey||event.metaKey||event.shiftKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="if(state.selected.size>0){showBulkMenu(event);}else{actionMenu(event,'${a.id}');}" style="cursor:pointer;background:${sel?'var(--accent-soft)':'transparent'}">
         <td onclick="event.stopPropagation()"><input type="checkbox" ${sel?'checked':''} onchange="toggleSelect('${a.id}')"></td>
         <td style="max-width:280px"><div style="font-weight:${a.priority?600:500}">${esc(a.action)}${refChip(a)}${a.subtasks&&a.subtasks.length?`<span style="font-size:9.5px;color:var(--text-light);margin-left:7px;font-weight:400">\u25B8 ${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length}</span>`:''}</div></td>
-        ${cv.owner!==false?`<td><span style="font-weight:600;font-size:12px">${esc(a.owner)}</span></td>`:''}
+        ${cv.owner!==false?`<td><span style="font-size:12px;color:var(--text-mid)">${esc(a.owner)}</span></td>`:''}
         ${cv.added!==false?`<td><span style="font-size:11px;color:var(--text-light)">${a.createdAt?fmtDate(a.createdAt):'—'}</span></td>`:''}
-        ${cv.due!==false?`<td>${a.due?`<span style="color:${dueColor(a.due,a.status)};font-weight:${isOverdue(a.due,a.status)?700:500}">${fmtDate(a.due)}</span>`:''}</td>`:''}
+        ${cv.due!==false?`<td>${a.due?`<span style="color:${dueColor(a.due,a.status)};font-size:12px;font-weight:${isOverdue(a.due,a.status)?600:400}">${fmtDate(a.due)}</span>`:''}</td>`:''}
         ${cv.status!==false?`<td>${statusBadge(a.status,a.id)}</td>`:''}
         ${cv.project!==false?`<td>${projTag(a.project,a.subproject)}</td>`:''}
         <td onclick="event.stopPropagation()">${actionBtns(a)}</td></tr>`;
@@ -4914,8 +5080,8 @@ function renderActions(s) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">
           <span style="font-size:11px;color:var(--text-light)">${state.archived.length} archived ${state.archived.length===1?'action':'actions'}</span>
           <div style="display:flex;gap:6px">
-            <button class="btn btn-ghost" style="font-size:10px;padding:3px 8px" onclick="if(!confirm('Restore all '+state.archived.length+' archived actions?'))return;state.actions.push(...state.archived.map(a=>{const{archivedAt,...rest}=a;return rest;}));state.archived=[];saveState();render();toast('All restored')">Restore all</button>
-            <button class="btn btn-danger" style="font-size:10px;padding:3px 8px" onclick="if(!confirm('Delete all '+state.archived.length+' archived actions FOREVER? This cannot be undone.'))return;state.archived=[];saveState();render();toast('Archive cleared')">Empty archive</button>
+            <button class="btn btn-ghost" style="font-size:10px;padding:3px 8px" onclick="var _el=this;uiConfirm('Restore all '+state.archived.length+' archived actions?',{ok:'Restore'}).then(function(ok){if(!ok)return;state.actions.push(...state.archived.map(a=>{const{archivedAt,...rest}=a;return rest;}));state.archived=[];saveState();render();toast('All restored')})">Restore all</button>
+            <button class="btn btn-danger" style="font-size:10px;padding:3px 8px" onclick="var _el=this;uiConfirm('Delete all '+state.archived.length+' archived actions FOREVER? This cannot be undone.',{danger:true,ok:'Delete'}).then(function(ok){if(!ok)return;state.archived=[];saveState();render();toast('Archive cleared')})">Empty archive</button>
           </div>
         </div>`;
     state.archived.forEach(a => {
@@ -4960,14 +5126,19 @@ function renameSubProject(proj,oldSub){
   document.body.appendChild(m);setTimeout(()=>{const el=document.getElementById('rsp-input');if(el){el.focus();el.select();}},50);
 }
 function doRenameSub(proj,oldFull,newLabel){
-  if(!newLabel){document.querySelector('.modal-overlay')?.remove();return;}
+  const close=()=>document.querySelector('.modal-overlay')?.remove();
+  newLabel=(newLabel||'').trim().replace(/\s*\/\s*/g,'-');
+  if(!newLabel){close();return;}
   const subs=state.subProjects[proj]||[];
-  const parent=oldFull.split('/').slice(0,-1).join('/');
-  const newFull=parent?parent+'/'+newLabel:newLabel;
-  if(newFull===oldFull){document.querySelector('.modal-overlay')?.remove();return;}
-  subs.forEach((s,i)=>{if(s===oldFull)subs[i]=newFull;else if(s.startsWith(oldFull+'/'))subs[i]=newFull+s.slice(oldFull.length);});
-  state.actions.forEach(a=>{if(a.project===proj){if(a.subproject===oldFull)a.subproject=newFull;else if(a.subproject&&a.subproject.startsWith(oldFull+'/'))a.subproject=newFull+a.subproject.slice(oldFull.length);}});
-  saveState();document.querySelector('.modal-overlay')?.remove();render();toast('Renamed');
+  const parent=oldFull.split(' / ').slice(0,-1).join(' / ');   // v9: paths use " / " — the old '/' split corrupted nested names
+  const newFull=parent?parent+' / '+newLabel:newLabel;
+  if(newFull===oldFull){close();return;}
+  if(subs.includes(newFull)){toast('A sub-project with that name already exists');return;}
+  const remap=x=>x===oldFull?newFull:(x&&x.startsWith(oldFull+' / ')?newFull+x.slice(oldFull.length):x);
+  state.subProjects[proj]=subs.map(remap);
+  state.actions.forEach(a=>{if(a.project===proj&&a.subproject)a.subproject=remap(a.subproject);});
+  state.archived.forEach(a=>{if(a.project===proj&&a.subproject)a.subproject=remap(a.subproject);});
+  saveState();close();render();toast('Renamed');
 }
 
 // ═══ FLOATING BULK ACTION BAR ═══
@@ -5053,7 +5224,7 @@ function renderBulkBar(){
     <div style="width:1px;height:18px;background:var(--border-vis)"></div>
     <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="bulkStatusMenuFromBar(event)">Status</button>
     <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="bulkProjectMenuFromBar(event)">Move to project</button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="state.selected.forEach(id=>patch(id,{priority:true}));toast(state.selected.size+' set to priority');state.selected.clear();render()">★ Priority</button>
+    <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="state.selected.forEach(id=>patch(id,{priority:true}));toast(state.selected.size+' set to priority');state.selected.clear();render()">✦ Priority</button>
     <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="state.selected.forEach(id=>patch(id,{todayFocus:true}));toast(state.selected.size+' added to Today');state.selected.clear();render()">◉ Today</button>
     <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="state.selected.forEach(id=>patch(id,{ongoing:true,due:''}));toast(state.selected.size+' marked ongoing');state.selected.clear();render()" title="No due date needed">∞ Ongoing</button>
     <div style="width:1px;height:18px;background:var(--border-vis)"></div>
@@ -5076,7 +5247,6 @@ function bulkProjectMenuFromBar(event){
 function bulkArchiveConfirm(){
   const sel = state.selected;
   if(sel.size === 0) return;
-  if(!confirm('Archive '+sel.size+' actions? (recoverable from archive)')) return;
   sel.forEach(id => {
     const a = state.actions.find(x => x.id === id);
     if(a){ state.archived.push({...a, archivedAt: todayISO()}); }
@@ -5113,9 +5283,8 @@ function showBulkMenu(event){
     {label:'Remove priority',action:()=>{sel.forEach(id=>patch(id,{priority:false}));sel.clear();render();}},
     {label:'Mark as Today Focus',action:()=>{sel.forEach(id=>patch(id,{todayFocus:true}));toast(sel.size+' added to Today');sel.clear();render();}},
     {sep:true},
-    {label:'Archive selected',danger:false,action:()=>{if(!confirm('Archive '+sel.size+' actions? (recoverable from archive)'))return;sel.forEach(id=>{const a=state.actions.find(x=>x.id===id);if(a){state.archived.push({...a,archivedAt:todayISO()});}});state.actions=state.actions.filter(a=>!sel.has(a.id));sel.clear();saveState();render();toast('Archived');}},
-    {label:'Delete forever',danger:true,action:()=>{if(!confirm('Delete '+sel.size+' actions FOREVER? This cannot be undone.'))return;state.actions=state.actions.filter(a=>!sel.has(a.id));state.archived=state.archived.filter(a=>!sel.has(a.id));sel.clear();saveState();render();toast('Deleted permanently');}},
-    {label:'Delete selected',danger:true,action:()=>{if(!confirm('Permanently delete '+sel.size+' actions?'))return;state.actions=state.actions.filter(a=>!sel.has(a.id));sel.clear();saveState();render();toast('Deleted');}}
+    {label:'Archive selected',danger:false,action:()=>bulkArchiveConfirm()},
+    {label:'Delete selected',danger:true,action:()=>bulkDeleteForever()}
   ];
   items.forEach(it=>{
     if(it.sep){menu.innerHTML+='<div style="height:1px;background:var(--border);margin:3px 0"></div>';return;}
@@ -5310,9 +5479,9 @@ function renderProjects() {
 
     h += `<div id="proj-${proj.replace(/\s/g,'')}" style="margin-bottom:16px">
       <div onclick="state.projCollapsed[this.dataset.p]=!state.projCollapsed[this.dataset.p];render()" oncontextmenu="event.preventDefault();event.stopPropagation();renameProject('${esc(proj)}')" data-p="${esc(proj)}" ondragover="event.preventDefault();this.style.background=state.dark?'rgba(90,100,180,.08)':'rgba(90,100,180,.05)'" ondragleave="this.style.background='${col}0A'" ondrop="event.preventDefault();this.style.background='${col}0A';handleDropToProject('${esc(proj)}','')" style="display:flex;align-items:center;gap:11px;padding:12px 14px;cursor:pointer;background:${col}0A;border-radius:${collapsed?'10px':'10px 10px 0 0'};transition:background .12s;border:1px solid var(--border)">
-        <span style="font-size:14.5px;font-weight:650;flex:1;letter-spacing:-.01em;color:${col}">${esc(proj)}</span>
+        <span style="font-size:14.5px;font-weight:650;flex:1;letter-spacing:-.015em;color:var(--text)">${esc(proj)}</span>
         <span style="font-size:11px;color:var(--text-light)">${open.length} open</span>
-        ${od.length?`<span style="font-size:10px;color:var(--danger);font-weight:600;background:rgba(255,69,58,.08);padding:2px 7px;border-radius:8px">${od.length} overdue</span>`:""}
+        ${od.length?`<span style="font-size:10px;color:var(--danger);font-weight:600;background:rgba(217,107,107,.08);padding:2px 7px;border-radius:8px">${od.length} overdue</span>`:""}
         <div style="display:flex;gap:8px" onclick="event.stopPropagation()">
           <button style="background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-mid);font-weight:600;font-family:inherit" onclick="openAddInProject(this.dataset.p)" data-p="${esc(proj)}">+ action</button>
           <button style="background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-mid);font-family:inherit" onclick="promptSub(event,this.dataset.p)" data-p="${esc(proj)}">+ sub</button>
@@ -5376,7 +5545,7 @@ function projRowCompact(a, col){
 function projRow(a, col, depth) {
   const sel = state.selected.has(a.id);
   const stCnt=a.subtasks&&a.subtasks.length?a.subtasks.filter(t=>t.done).length+'/'+a.subtasks.length:'';
-  return `<div draggable="true" ondragstart="state.dragId='${a.id}';event.dataTransfer.effectAllowed='move'" ondragend="state.dragId=null" ondragover="event.preventDefault();this.style.background='var(--accent-soft)'" ondragleave="this.style.background='${sel?'var(--accent-soft)':''}'" ondrop="event.preventDefault();this.style.background='';handleReorder(state.dragId,'${a.id}')" onclick="if(event.shiftKey||event.ctrlKey||event.metaKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="if(state.selected.size>0){showBulkMenu(event);}else{event.preventDefault();toggleSelect('${a.id}');showBulkMenu(event);}" style="display:flex;align-items:center;gap:7px;padding:7px 14px 7px ${18+depth*18}px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;transition:background .08s;background:${sel?'var(--accent-soft)':''}" onmouseover="if(!${sel})this.style.background='var(--accent-soft)'" onmouseout="this.style.background='${sel?'var(--accent-soft)':''}'">
+  return `<div draggable="true" ondragstart="state.dragId='${a.id}';event.dataTransfer.effectAllowed='move'" ondragend="state.dragId=null" ondragover="event.preventDefault();this.style.background='var(--accent-soft)'" ondragleave="this.style.background='${sel?'var(--accent-soft)':''}'" ondrop="event.preventDefault();this.style.background='';handleReorder(state.dragId,'${a.id}')" onclick="if(event.shiftKey||event.ctrlKey||event.metaKey){event.preventDefault();toggleSelect('${a.id}');return;}openEdit('${a.id}')" oncontextmenu="if(state.selected.size>0){showBulkMenu(event);}else{actionMenu(event,'${a.id}');}" style="display:flex;align-items:center;gap:7px;padding:7px 14px 7px ${18+depth*18}px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;transition:background .08s;background:${sel?'var(--accent-soft)':''}" onmouseover="if(!${sel})this.style.background='var(--accent-soft)'" onmouseout="this.style.background='${sel?'var(--accent-soft)':''}'">
     <span style="cursor:grab;color:var(--text-light);font-size:11px;flex-shrink:0;opacity:.35" onclick="event.stopPropagation()" title="Drag to reorder">\u2847</span>
     
     <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${sel?600:400}">${esc(a.action)}${refChip(a)}${stCnt?`<span style="font-size:9.5px;color:var(--text-light);margin-left:7px;font-weight:400">\u25B8 ${stCnt}</span>`:''}</span>
@@ -5462,7 +5631,7 @@ function stListHtml(a){
       <button style="background:none;border:none;cursor:pointer;font-size:10px;color:var(--text-light);opacity:.5;padding:2px" onclick="stDel('${a.id}','${t.id}');this.closest('div').remove()" title="Remove">\u2715</button>
     </div>`).join('');
   return `<div style="margin-bottom:12px">
-    <label style="font-size:10.5px;font-weight:600;color:#5A6578">Sub-actions ${a.subtasks&&a.subtasks.length?`<span style="font-weight:400;color:var(--text-light)">${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length}</span>`:''}</label>
+    <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Sub-actions ${a.subtasks&&a.subtasks.length?`<span style="font-weight:400;color:var(--text-light)">${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length}</span>`:''}</label>
     <div id="st-list-${a.id}" style="margin-top:4px">${list}</div>
     <input class="input" style="width:100%;margin-top:6px;font-size:12px" placeholder="+ Add a sub-action\u2026" onkeydown="if(event.key==='Enter'){event.preventDefault();stAddInline(this,'${a.id}');}">
   </div>`;
@@ -5475,48 +5644,48 @@ function openEdit(id) {
   const subs = getSubs(a.project);
   const m = document.createElement("div");
   m.className = "modal-overlay";
-  m.onclick = e => { if(e.target===m) m.remove(); };
+  m.onclick = e => { if(e.target===m){ m.remove(); render(); } };
   m.innerHTML = `<div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <h3 style="font-size:15px;font-weight:700">Edit action</h3>
       <div style="display:flex;gap:5px">
         <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px;color:var(--text-mid)" onclick="archiveAction('${a.id}');this.closest('.modal-overlay').remove()" title="Move to archive (recoverable)">Archive</button>
         <button class="btn btn-danger" style="font-size:11px;padding:5px 10px" onclick="this.closest('.modal-overlay').remove();deleteActionForever('${a.id}')" title="Delete permanently">Delete</button>
-        <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="this.closest('.modal-overlay').remove()">\u2715</button>
+        <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="closeEditModal(this)">\u2715</button>
       </div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578;grid-column:1/-1">Action <input class="input" style="width:100%;margin-top:2px" value="${esc(a.action)}" onchange="patch('${a.id}',{action:this.value})"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Owner <input class="input" style="width:100%;margin-top:2px" value="${esc(a.owner)}" onchange="patch('${a.id}',{owner:this.value})"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Status <select class="select" style="width:100%;margin-top:2px" onchange="patch('${a.id}',{status:this.value})">${STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join("")}</select></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578;grid-column:1/-1">Measurable outcome <input class="input" style="width:100%;margin-top:2px" value="${esc(a.measurable||'')}" onchange="patch('${a.id}',{measurable:this.value})"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Reference <span style="font-weight:400;color:var(--text-light)">(e.g. CR-1234, BC-000123)</span><input class="input" style="width:100%;margin-top:2px" value="${esc(a.ref||'')}" onchange="patch('${a.id}',{ref:this.value.trim()})"></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Link <span style="font-weight:400;color:var(--text-light)">(meeting note, SciLife, …)</span><div style="display:flex;gap:4px;margin-top:2px"><input class="input" style="flex:1" value="${esc(a.link||'')}" placeholder="https://" onchange="patch('${a.id}',{link:this.value.trim()})">${safeUrl(a.link)?`<a class="btn btn-ghost" style="padding:5px 9px" href="${esc(a.link)}" target="_blank" rel="noopener" title="Open">\u2197</a>`:''}</div></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Project <select class="select" style="width:100%;margin-top:2px" onchange="if(this.value==='__new__'){var n=prompt('New project name:');if(n&&n.trim()){addAction({action:'(placeholder \u2014 delete after adding real actions)',owner:'Me',project:n.trim(),status:'Open'});patch('${a.id}',{project:n.trim(),subproject:''});this.closest('.modal-overlay').remove();openEdit('${a.id}');}else{this.value='${esc(a.project)}';}return;}patch('${a.id}',{project:this.value,subproject:''})">${projs.map(p=>`<option ${p===a.project?'selected':''}>${esc(p)}</option>`).join("")}<option value="__new__">+ New project...</option></select></label>
-      <label style="font-size:10.5px;font-weight:600;color:#5A6578">Sub-project
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid);grid-column:1/-1">Action <input class="input" style="width:100%;margin-top:2px" value="${esc(a.action)}" onchange="patchQuiet('${a.id}',{action:this.value})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Owner <input class="input" style="width:100%;margin-top:2px" value="${esc(a.owner)}" onchange="patchQuiet('${a.id}',{owner:this.value})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Status <select class="select" style="width:100%;margin-top:2px" onchange="patchQuiet('${a.id}',{status:this.value})">${STATUSES.map(s=>`<option ${s===a.status?'selected':''}>${s}</option>`).join("")}</select></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid);grid-column:1/-1">Measurable outcome <input class="input" style="width:100%;margin-top:2px" value="${esc(a.measurable||'')}" onchange="patchQuiet('${a.id}',{measurable:this.value})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Reference <span style="font-weight:400;color:var(--text-light)">(e.g. CR-1234, BC-000123)</span><input class="input" style="width:100%;margin-top:2px" value="${esc(a.ref||'')}" onchange="patchQuiet('${a.id}',{ref:this.value.trim()})"></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Link <span style="font-weight:400;color:var(--text-light)">(meeting note, SciLife, …)</span><div style="display:flex;gap:4px;margin-top:2px"><input class="input" style="flex:1" value="${esc(a.link||'')}" placeholder="https://" onchange="patchQuiet('${a.id}',{link:this.value.trim()})">${safeUrl(a.link)?`<a class="btn btn-ghost" style="padding:5px 9px" href="${esc(a.link)}" target="_blank" rel="noopener" title="Open">\u2197</a>`:''}</div></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Project <select class="select" style="width:100%;margin-top:2px" onchange="if(this.value==='__new__'){newProjectFor('${a.id}',this,true);return;}patch('${a.id}',{project:this.value,subproject:''})">${projs.map(p=>`<option ${p===a.project?'selected':''}>${esc(p)}</option>`).join("")}<option value="__new__">+ New project...</option></select></label>
+      <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Sub-project
         <div style="display:flex;gap:4px;margin-top:2px">
-          <select class="select" style="flex:1" onfocus="this._prevVal='${esc(a.subproject||'')}'" onchange="if(this.value==='__new__'){newSubInline(this,'${esc(a.project)}',function(n){patch('${a.id}',{subproject:n});document.querySelectorAll('.modal-overlay').forEach(function(m){m.remove()});openEdit('${a.id}');});return;}patch('${a.id}',{subproject:this.value})">
+          <select class="select" style="flex:1" onfocus="this._prevVal='${esc(a.subproject||'')}'" onchange="if(this.value==='__new__'){newSubInline(this,'${esc(a.project)}',function(n){patch('${a.id}',{subproject:n});document.querySelectorAll('.modal-overlay').forEach(function(m){m.remove()});openEdit('${a.id}');});return;}patchQuiet('${a.id}',{subproject:this.value})">
             <option value="">(none)</option>
             ${subs.map(s=>`<option value="${esc(s)}" ${s===a.subproject?'selected':''}>${"\u00A0".repeat(subDepth(s)*2)+subLabel(s)}</option>`).join("")}
             <option value="__new__">+ New sub-project...</option>
           </select>
         </div></label>
-      <div style="grid-column:1/-1"><div style="font-size:10.5px;font-weight:600;color:#5A6578;margin-bottom:4px">Notes</div>
+      <div style="grid-column:1/-1"><div style="font-size:10.5px;font-weight:600;color:var(--text-mid);margin-bottom:4px">Notes</div>
         ${(a.notesLog||[]).length?`<div style="max-height:120px;overflow:auto;margin-bottom:6px;border:1px solid var(--border);border-radius:6px;padding:6px">${(a.notesLog||[]).map(n=>`<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--border);display:flex;gap:8px"><span style="color:var(--text-light);font-size:10px;white-space:nowrap">${fmtDate(n.d)}</span><span>${esc(n.t)}</span></div>`).join("")}</div>`:""}
         ${stListHtml(a)}
         <div style="display:flex;gap:4px"><input class="input" id="note-inp" style="flex:1" placeholder="Add a note..." onkeydown="if(event.key==='Enter'){addNote('${a.id}',this.value);this.closest('.modal-overlay').remove();openEdit('${a.id}');}"><button class="btn btn-primary" style="padding:5px 10px;font-size:11px" onclick="addNote('${a.id}',document.getElementById('note-inp').value);this.closest('.modal-overlay').remove();openEdit('${a.id}');">Add</button></div></div>
       <div style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">
-          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:${a.priority?'#B478C8':'var(--text-mid)'};cursor:pointer">
-            <input type="checkbox" ${a.priority?'checked':''} onchange="patch('${a.id}',{priority:this.checked})"> \u2605 Priority</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:${a.priority?'var(--amber)':'var(--text-mid)'};cursor:pointer">
+            <input type="checkbox" ${a.priority?'checked':''} onchange="patchQuiet('${a.id}',{priority:this.checked})"> \u2726 Priority</label>
           <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:${a.todayFocus?'var(--accent)':'var(--text-mid)'};cursor:pointer">
-            <input type="checkbox" ${a.todayFocus?'checked':''} onchange="patch('${a.id}',{todayFocus:this.checked})"> \u25C9 Today</label>
+            <input type="checkbox" ${a.todayFocus?'checked':''} onchange="patchQuiet('${a.id}',{todayFocus:this.checked})"> \u25C9 Today</label>
           <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:${a.ongoing?'#5B8DEF':'var(--text-mid)'};cursor:pointer" title="Action has no fixed due date - excluded from inbox nags">
-            <input type="checkbox" ${a.ongoing?'checked':''} onchange="patch('${a.id}',{ongoing:this.checked,...(this.checked?{due:''}:{})});var dd=document.getElementById('ed-due-${a.id}');if(this.checked&&dd)dd.value='';"> \u221E Ongoing <span style="font-weight:400;font-size:10px;color:var(--text-light)">(no due date)</span></label>
+            <input type="checkbox" ${a.ongoing?'checked':''} onchange="patchQuiet('${a.id}',{ongoing:this.checked,...(this.checked?{due:''}:{})});var dd=document.getElementById('ed-due-${a.id}');if(this.checked&&dd)dd.value='';"> \u221E Ongoing <span style="font-weight:400;font-size:10px;color:var(--text-light)">(no due date)</span></label>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <label style="font-size:10.5px;font-weight:600;color:#5A6578">Start date <input type="date" class="input" style="width:100%;margin-top:2px" value="${a.startDate||''}" onchange="patch('${a.id}',{startDate:this.value})"></label>
-          <label style="font-size:10.5px;font-weight:600;color:#5A6578">Recur <span style="font-weight:400;color:var(--text-light)">(skips inbox)</span><select class="select" style="width:100%;margin-top:2px" onchange="patch('${a.id}',{recur:this.value})"><option value="">Not recurring</option><option ${a.recur==='daily'?'selected':''} value="daily">Repeats daily</option><option ${a.recur==='weekly'?'selected':''} value="weekly">Repeats weekly</option><option ${a.recur==='monthly'?'selected':''} value="monthly">Repeats monthly</option></select></label>
-          <label style="font-size:10.5px;font-weight:600;color:#5A6578">Due date <span style="font-weight:400;color:var(--text-light)">(optional)</span><input type="date" id="ed-due-${a.id}" class="input" style="width:100%;margin-top:2px" value="${a.due||''}" onchange="patch('${a.id}',{due:this.value,...(this.value?{ongoing:false}:{})})"></label>
+          <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Start date <input type="date" class="input" style="width:100%;margin-top:2px" value="${a.startDate||''}" onchange="patchQuiet('${a.id}',{startDate:this.value})"></label>
+          <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Recur <span style="font-weight:400;color:var(--text-light)">(skips inbox)</span><select class="select" style="width:100%;margin-top:2px" onchange="patchQuiet('${a.id}',{recur:this.value})"><option value="">Not recurring</option><option ${a.recur==='daily'?'selected':''} value="daily">Repeats daily</option><option ${a.recur==='weekly'?'selected':''} value="weekly">Repeats weekly</option><option ${a.recur==='monthly'?'selected':''} value="monthly">Repeats monthly</option></select></label>
+          <label style="font-size:10.5px;font-weight:600;color:var(--text-mid)">Due date <span style="font-weight:400;color:var(--text-light)">(optional)</span><input type="date" id="ed-due-${a.id}" class="input" style="width:100%;margin-top:2px" value="${a.due||''}" onchange="patchQuiet('${a.id}',{due:this.value,...(this.value?{ongoing:false}:{})})"></label>
         </div>
       </div>
     </div></div>`;
@@ -5687,32 +5856,19 @@ function renderCalendar() {
 // ═══════════════════════════════════════
 // BULK ACTIONS
 // ═══════════════════════════════════════
-function bulkBar() {
-  const n=state.selected.size;
-  if(!n) return '';
-  return `<div style="display:flex;gap:5px;align-items:center;padding:8px 12px;background:var(--accent-soft);border:1px solid var(--border-vis);border-radius:8px;margin-bottom:10px;flex-wrap:wrap">
-    <span style="font-size:12px;font-weight:600;color:#1E40AF">${n} selected</span>
-    <select class="select" style="font-size:11px;padding:4px 6px" onchange="if(this.value){bulkPatch({status:this.value});this.value='';}">
-      <option value="">Set status...</option>${STATUSES.map(s=>`<option>${s}</option>`).join('')}</select>
-    <select class="select" style="font-size:11px;padding:4px 6px" onchange="if(this.value){bulkPatch({project:this.value});this.value='';}">
-      <option value="">Move to project...</option>${getProjects().map(p=>`<option>${esc(p)}</option>`).join('')}</select>
-    <button class="btn btn-danger" style="font-size:11px;padding:4px 8px" onclick="bulkArchive()">Archive</button>
-    <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="state.selected.clear();render()">Clear</button>
-  </div>`;
-}
 
 // ═══════════════════════════════════════
 // DARK MODE
 // ═══════════════════════════════════════
-state.dark = localStorage.getItem('at-dark')==='1';
+state.dark = ['1','true'].includes(localStorage.getItem('at-dark'));
 function toggleDark() {
   state.dark=!state.dark;
-  localStorage.setItem('at-dark',state.dark?'1':'0');
-  applyTheme();
+  localStorage.setItem('at-dark',state.dark?'true':'false');
+  applyTheme(); render();
 }
 function applyTheme() {
-  if(state.dark) document.body.classList.add('dark');
-  else document.body.classList.remove('dark');
+  document.body.classList.toggle('dark', !!state.dark);
+  const l=document.getElementById('sb-theme-label'); if(l) l.textContent=state.dark?'Light':'Dark';
 }
 
 // ═══════════════════════════════════════
@@ -5736,10 +5892,10 @@ window.addEventListener('visibilitychange',()=>{
 document.addEventListener('keydown',e=>{
   // Escape: close topmost popover/modal (works even while typing)
   if(e.key==='Escape'){
-    const pop=document.querySelector('.sub-pop,.recur-popup,.ui-settings-pop');
+    const pop=document.querySelector('.act-menu,.sub-menu,.sub-pop,.recur-popup,.ui-settings-pop,.rescue-pop,#ctx-menu');
     if(pop){pop.remove();return;}
     const ovs=document.querySelectorAll('.modal-overlay');
-    if(ovs.length){ovs[ovs.length-1].remove();return;}
+    if(ovs.length){ovs[ovs.length-1].remove();render();return;}  // v9: re-render so quiet edits show
   }
   // Ctrl/Cmd+K: jump to quick-add (or open full add modal)
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
@@ -5770,7 +5926,7 @@ function exportMD() {
   const projs=getProjects();
   let md=`# Action Tracker — Status Report\n**Date:** ${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}\n\n`;
   const s=getStats();
-  md+=`**Summary:** ${s.total} total, ${s.done} done (${s.pct}%), ${s.overdue} overdue, ${s.prio} priority\n\n`;
+  md+=`**Summary:** ${s.total} total, ${s.done} done (${s.total?Math.round(s.done/s.total*100):0}%), ${s.overdue} overdue, ${s.prio} priority\n\n`;
   projs.forEach(p=>{
     const items=state.actions.filter(a=>a.project===p);
     const open=items.filter(a=>a.status!=="Done"&&a.status!=="Cancelled");
@@ -5854,8 +6010,8 @@ STEP 4: Create API Key
 STEP 5: Paste into this file
   1. Open this HTML file in a text editor
   2. Find these lines near the top of the <script>:
-     const APP_VERSION = 'v8.7';
-console.log('%c Action Tracker ' + APP_VERSION, 'background:#4A7BF7;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
+     const APP_VERSION = 'v9.1';
+console.log('%c Action Tracker ' + APP_VERSION, 'background:#6E66C8;color:#fff;padding:4px 8px;border-radius:4px;font-weight:bold');
 
 // ═══ MINIMAL SVG ICONS ═══
 const ICON={
